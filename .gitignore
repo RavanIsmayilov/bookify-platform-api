@@ -1,0 +1,32 @@
+# dependencies
+node_modules/
+.npm-cache/
+
+# build output
+dist/
+build/
+
+# environment
+.env
+.env.local
+.env.*.local
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# OS
+.DS_Store
+
+# prisma
+prisma/*.db
+
+# misc
+coverage/
+*.tsbuildinfo

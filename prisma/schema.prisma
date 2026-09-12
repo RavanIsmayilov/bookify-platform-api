@@ -1,0 +1,614 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Role {
+  OWNER
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum ScheduleExceptionType {
+  DAY_OFF
+  CUSTOM_WORKING_INTERVAL
+  BREAK
+  VACATION
+  BRANCH_CLOSURE
+  ORGANIZATION_HOLIDAY
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum BookingSource {
+  ADMIN
+  CUSTOMER
+  API
+}
+
+enum HoldStatus {
+  ACTIVE
+  CONVERTED
+  EXPIRED
+  RELEASED
+}
+
+enum PaymentProvider {
+  FAKE
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  PAID
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum PaymentEventType {
+  INTENT_CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  WEBHOOK_RECEIVED
+}
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+  IN_APP
+}
+
+enum NotificationType {
+  BOOKING_CREATED
+  BOOKING_CONFIRMED
+  BOOKING_RESCHEDULED
+  BOOKING_CANCELLED
+  PAYMENT_COMPLETED
+  PAYMENT_FAILED
+  BOOKING_REMINDER
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  READ
+}
+
+// ---------------------------------------------------------------------------
+// Tenancy & Identity
+// ---------------------------------------------------------------------------
+
+model Organization {
+  id            String   @id @default(uuid())
+  name          String
+  slug          String   @unique
+  timezone      String
+  currency      String   @default("USD")
+  bookingPolicy Json     @default("{}")
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  users               User[]
+  branches            Branch[]
+  services            Service[]
+  staffProfiles       StaffProfile[]
+  customers           Customer[]
+  weeklySchedules     WeeklySchedule[]
+  scheduleExceptions  ScheduleException[]
+  bookings            Booking[]
+  bookingHolds        BookingHold[]
+  payments            Payment[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+  idempotencyRecords  IdempotencyRecord[]
+
+  @@index([isActive])
+  @@map("organizations")
+}
+
+model User {
+  id             String   @id @default(uuid())
+  organizationId String
+  firstName      String
+  lastName       String
+  email          String
+  passwordHash   String
+  role           Role
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+  staffProfile  StaffProfile?
+  createdBookings Booking[]    @relation("BookingCreatedBy")
+  auditLogs     AuditLog[]
+
+  @@unique([organizationId, email])
+  @@index([organizationId, role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id          String    @id @default(uuid())
+  userId      String
+  familyId    String
+  tokenHash   String
+  isRevoked   Boolean   @default(false)
+  replacedBy  String?
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+  ipAddress   String?
+  userAgent   String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Branches, Services, Staff
+// ---------------------------------------------------------------------------
+
+model Branch {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  code           String
+  address        String?
+  timezone       String
+  phone          String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization        Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  staffAssignments     StaffBranchAssignment[]
+  serviceAssignments   ServiceBranchAssignment[]
+  weeklySchedules      WeeklySchedule[]
+  scheduleExceptions   ScheduleException[]
+  bookings             Booking[]
+  bookingHolds         BookingHold[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, isActive])
+  @@map("branches")
+}
+
+model Service {
+  id                   String   @id @default(uuid())
+  organizationId       String
+  name                 String
+  description          String?
+  durationMinutes      Int
+  bufferBeforeMinutes  Int      @default(0)
+  bufferAfterMinutes   Int      @default(0)
+  price                Decimal  @db.Decimal(10, 2)
+  currency             String
+  color                String?
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  organization       Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branchAssignments  ServiceBranchAssignment[]
+  staffAssignments   StaffServiceAssignment[]
+  bookings           Booking[]
+  bookingHolds       BookingHold[]
+
+  @@index([organizationId, isActive])
+  @@map("services")
+}
+
+model ServiceBranchAssignment {
+  id        String   @id @default(uuid())
+  serviceId String
+  branchId  String
+  createdAt DateTime @default(now())
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, branchId])
+  @@index([branchId])
+  @@map("service_branch_assignments")
+}
+
+model StaffProfile {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String   @unique
+  displayName    String
+  description    String?
+  isBookable     Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization      Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user              User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branchAssignments StaffBranchAssignment[]
+  serviceAssignments StaffServiceAssignment[]
+  weeklySchedules   WeeklySchedule[]
+  scheduleExceptions ScheduleException[]
+  bookings          Booking[]
+  bookingHolds      BookingHold[]
+
+  @@index([organizationId, isBookable])
+  @@map("staff_profiles")
+}
+
+model StaffBranchAssignment {
+  id       String @id @default(uuid())
+  staffId  String
+  branchId String
+
+  staff  StaffProfile @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  branch Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, branchId])
+  @@index([branchId])
+  @@map("staff_branch_assignments")
+}
+
+model StaffServiceAssignment {
+  id               String   @id @default(uuid())
+  staffId          String
+  serviceId        String
+  priceOverride    Decimal? @db.Decimal(10, 2)
+  durationOverrideMinutes Int?
+  createdAt        DateTime @default(now())
+
+  staff   StaffProfile @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, serviceId])
+  @@index([serviceId])
+  @@map("staff_service_assignments")
+}
+
+// ---------------------------------------------------------------------------
+// Customers
+// ---------------------------------------------------------------------------
+
+model Customer {
+  id             String   @id @default(uuid())
+  organizationId String
+  firstName      String
+  lastName       String
+  email          String?
+  normalizedEmail String?
+  phone          String?
+  normalizedPhone String?
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookings     Booking[]
+  bookingHolds BookingHold[]
+
+  @@index([organizationId])
+  @@unique([organizationId, normalizedEmail])
+  @@index([organizationId, normalizedPhone])
+  @@map("customers")
+}
+
+// ---------------------------------------------------------------------------
+// Schedules
+// ---------------------------------------------------------------------------
+
+model WeeklySchedule {
+  id              String    @id @default(uuid())
+  organizationId  String
+  staffId         String
+  branchId        String
+  dayOfWeek       DayOfWeek
+  startLocalTime  String
+  endLocalTime    String
+  effectiveFrom   DateTime  @db.Date
+  effectiveUntil  DateTime? @db.Date
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  staff        StaffProfile @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, staffId, dayOfWeek])
+  @@index([branchId])
+  @@map("weekly_schedules")
+}
+
+model ScheduleException {
+  id             String                @id @default(uuid())
+  organizationId String
+  staffId        String?
+  branchId       String?
+  type           ScheduleExceptionType
+  startAt        DateTime
+  endAt          DateTime
+  reason         String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  staff        StaffProfile? @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  branch       Branch?       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, staffId, startAt, endAt])
+  @@index([organizationId, branchId, startAt, endAt])
+  @@index([organizationId, type])
+  @@map("schedule_exceptions")
+}
+
+// ---------------------------------------------------------------------------
+// Booking Holds
+// ---------------------------------------------------------------------------
+
+model BookingHold {
+  id             String     @id @default(uuid())
+  organizationId String
+  branchId       String
+  staffId        String
+  serviceId      String
+  customerId     String?
+  startAt        DateTime
+  blockedFrom    DateTime
+  blockedUntil   DateTime
+  token          String     @unique
+  status         HoldStatus @default(ACTIVE)
+  expiresAt      DateTime
+  idempotencyKey String?
+  createdAt      DateTime   @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  staff        StaffProfile @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  customer     Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  booking      Booking?
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, staffId, status, blockedFrom, blockedUntil])
+  @@index([status, expiresAt])
+  @@map("booking_holds")
+}
+
+// ---------------------------------------------------------------------------
+// Bookings
+// ---------------------------------------------------------------------------
+
+model Booking {
+  id                 String        @id @default(uuid())
+  organizationId     String
+  branchId           String
+  customerId         String
+  staffId            String
+  serviceId          String
+  bookingNumber      String
+  startAt            DateTime
+  serviceEndAt       DateTime
+  blockedFrom        DateTime
+  blockedUntil       DateTime
+  timezone           String
+  status             BookingStatus @default(PENDING)
+  source             BookingSource
+  customerNotes      String?
+  internalNotes      String?
+  price              Decimal       @db.Decimal(10, 2)
+  currency           String
+  cancellationReason String?
+  idempotencyKey     String?
+  version            Int           @default(1)
+  holdId             String?       @unique
+  createdById        String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  confirmedAt        DateTime?
+  checkedInAt        DateTime?
+  completedAt        DateTime?
+  cancelledAt        DateTime?
+  noShowAt           DateTime?
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  customer     Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  staff        StaffProfile  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service      Service       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  hold         BookingHold?  @relation(fields: [holdId], references: [id], onDelete: SetNull)
+  createdBy    User?         @relation("BookingCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  history      BookingHistory[]
+  payments     Payment[]
+
+  @@unique([organizationId, bookingNumber])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, staffId, blockedFrom, blockedUntil])
+  @@index([organizationId, branchId, startAt])
+  @@index([organizationId, customerId])
+  @@index([organizationId, status])
+  @@map("bookings")
+}
+
+model BookingHistory {
+  id         String   @id @default(uuid())
+  bookingId  String
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  actorId    String?
+  reason     String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("booking_history")
+}
+
+// ---------------------------------------------------------------------------
+// Payments
+// ---------------------------------------------------------------------------
+
+model Payment {
+  id                String          @id @default(uuid())
+  organizationId    String
+  bookingId         String
+  provider          PaymentProvider
+  providerReference String
+  amount            Decimal         @db.Decimal(10, 2)
+  refundedAmount    Decimal         @default(0) @db.Decimal(10, 2)
+  currency          String
+  status            PaymentStatus   @default(PENDING)
+  idempotencyKey    String
+  createdAt         DateTime        @default(now())
+  authorizedAt      DateTime?
+  capturedAt        DateTime?
+  refundedAt        DateTime?
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  booking      Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  events       PaymentEvent[]
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([bookingId])
+  @@index([organizationId, status])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id           String           @id @default(uuid())
+  paymentId    String
+  type         PaymentEventType
+  payload      Json
+  webhookEventId String?
+  createdAt    DateTime         @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@unique([webhookEventId])
+  @@index([paymentId])
+  @@map("payment_events")
+}
+
+// ---------------------------------------------------------------------------
+// Notifications
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id             String              @id @default(uuid())
+  organizationId String
+  recipientUserId String?
+  recipientCustomerId String?
+  channel        NotificationChannel
+  type           NotificationType
+  status         NotificationStatus  @default(PENDING)
+  subject        String?
+  body           String
+  dedupeKey      String
+  isRead         Boolean             @default(false)
+  readAt         DateTime?
+  createdAt      DateTime            @default(now())
+
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  attempts     NotificationAttempt[]
+
+  @@unique([organizationId, dedupeKey])
+  @@index([organizationId, recipientUserId])
+  @@index([organizationId, recipientCustomerId])
+  @@map("notifications")
+}
+
+model NotificationAttempt {
+  id             String   @id @default(uuid())
+  notificationId String
+  attemptNumber  Int
+  success        Boolean
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@index([notificationId])
+  @@map("notification_attempts")
+}
+
+// ---------------------------------------------------------------------------
+// Audit Logs
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  organizationId String
+  actorId        String?
+  action         String
+  entityType     String
+  entityId       String
+  previousValues Json?
+  newValues      Json?
+  requestId      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor        User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, entityType, entityId])
+  @@index([organizationId, createdAt])
+  @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Idempotency
+// ---------------------------------------------------------------------------
+
+model IdempotencyRecord {
+  id             String   @id @default(uuid())
+  organizationId String
+  scope          String
+  key            String
+  responseBody   Json?
+  statusCode     Int?
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, scope, key])
+  @@index([expiresAt])
+  @@map("idempotency_records")
+}
