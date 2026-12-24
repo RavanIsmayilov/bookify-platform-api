@@ -7,3 +7,7 @@ dist
 *.log
 .npm-cache
 README.md
+coverage
+test
+docs
+*.md

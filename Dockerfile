@@ -1,36 +1,39 @@
-# --- Build stage ---
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS base
 WORKDIR /app
+# Prisma selects its query engine from the installed OpenSSL version.
+RUN apk add --no-cache openssl
 
+# --- Build stage ---
+FROM base AS builder
 COPY package*.json ./
 COPY prisma ./prisma
 RUN npm ci
-
+RUN npx prisma generate
 COPY . .
-RUN npm run prisma:generate
 RUN npm run build
 
 # --- Production dependencies stage ---
-FROM node:20-alpine AS deps
-WORKDIR /app
+FROM base AS deps
 COPY package*.json ./
 COPY prisma ./prisma
-RUN npm ci --omit=dev
-RUN npx prisma generate
+RUN npm ci --omit=dev && npx prisma generate
 
 # --- Runtime stage ---
-FROM node:20-alpine AS runtime
+FROM base AS runtime
 ENV NODE_ENV=production
-WORKDIR /app
 
-RUN addgroup -S bookify && adduser -S bookify -G bookify
+# npm is not needed at runtime and only adds packages to patch.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-*
 
-COPY --from=deps /app/node_modules ./node_modules
+COPY --chown=root:root --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/prisma ./prisma
-COPY package*.json ./
+COPY prisma ./prisma
+COPY package.json ./
 
-USER bookify
+# Numeric UID so Kubernetes can enforce runAsNonRoot.
+USER 1000:1000
 
 EXPOSE 3000
 
