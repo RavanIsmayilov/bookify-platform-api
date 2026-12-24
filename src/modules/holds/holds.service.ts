@@ -15,6 +15,7 @@ import { ErrorCode } from '../../common/errors/error-codes.enum';
 import { generateHoldToken } from '../../common/utils/token.util';
 import { RedisService } from '../../infrastructure/cache/redis.service';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { lockStaffCalendar } from '../../infrastructure/database/staff-lock';
 import { AuditLogService } from '../audit-logs/audit-log.service';
 
 import { CreateHoldDto } from './dto/create-hold.dto';
@@ -66,21 +67,24 @@ export class HoldsService {
     const holdTtlSeconds = this.configService.get('booking', { infer: true }).holdTtlSeconds;
     const expiresAt = new Date(Date.now() + holdTtlSeconds * 1000);
 
-    const hold = await this.prisma.bookingHold.create({
-      data: {
-        organizationId,
-        branchId: dto.branchId,
-        staffId: dto.staffId,
-        serviceId: dto.serviceId,
-        customerId: dto.customerId,
-        startAt,
-        blockedFrom,
-        blockedUntil,
-        token: generateHoldToken(),
-        status: HoldStatus.ACTIVE,
-        expiresAt,
-        idempotencyKey,
-      },
+    const hold = await this.prisma.$transaction(async (tx) => {
+      await lockStaffCalendar(tx, dto.staffId);
+      return tx.bookingHold.create({
+        data: {
+          organizationId,
+          branchId: dto.branchId,
+          staffId: dto.staffId,
+          serviceId: dto.serviceId,
+          customerId: dto.customerId,
+          startAt,
+          blockedFrom,
+          blockedUntil,
+          token: generateHoldToken(),
+          status: HoldStatus.ACTIVE,
+          expiresAt,
+          idempotencyKey,
+        },
+      });
     });
 
     await this.holdExpiryQueue.add(

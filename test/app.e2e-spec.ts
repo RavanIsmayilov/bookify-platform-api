@@ -131,11 +131,29 @@ describe('Bookify API (e2e)', () => {
     const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
 
     it('lets only one of several concurrent requests take a slot', async () => {
-      const startAt = inDays(2);
-      const responses = await Promise.all(Array.from({ length: 5 }, () => book(startAt)));
-      expect(responses.map((response) => response.status).sort()).toEqual([
-        201, 409, 409, 409, 409,
-      ]);
+      // Several rounds, because deadlocks only show with some timings.
+      for (let day = 4; day < 12; day += 1) {
+        const startAt = inDays(day);
+        const responses = await Promise.all(Array.from({ length: 5 }, () => book(startAt)));
+        expect(responses.map((response) => response.status).sort()).toEqual([
+          201, 409, 409, 409, 409,
+        ]);
+      }
+    });
+
+    it('lets only one of several concurrent requests hold a slot', async () => {
+      const { branchId, serviceId, staffId } = booking;
+      for (let day = 12; day < 20; day += 1) {
+        const body = { branchId, serviceId, staffId, startAt: inDays(day).toISOString() };
+        const responses = await Promise.all(
+          Array.from({ length: 5 }, () =>
+            http().post('/api/v1/holds').set('Authorization', `Bearer ${token}`).send(body),
+          ),
+        );
+        expect(responses.map((response) => response.status).sort()).toEqual([
+          201, 409, 409, 409, 409,
+        ]);
+      }
     });
 
     it('returns the same booking when a request is retried with its idempotency key', async () => {
