@@ -1,4 +1,4 @@
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 WORKDIR /app
 # Prisma selects its query engine from the installed OpenSSL version.
 RUN apk add --no-cache openssl
