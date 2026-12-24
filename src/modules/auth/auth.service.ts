@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'crypto';
 
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
 import { DateTime } from 'luxon';
 
@@ -238,12 +238,18 @@ export class AuthService {
 
     const accessToken = await this.jwtService.signAsync(
       { sub: userId, organizationId, email, role },
-      { secret: jwtConfig.accessSecret, expiresIn: jwtConfig.accessTtl },
+      {
+        secret: jwtConfig.accessSecret,
+        expiresIn: jwtConfig.accessTtl as JwtSignOptions['expiresIn'],
+      },
     );
 
     const refreshToken = await this.jwtService.signAsync(
       { sub: userId, tokenId, familyId },
-      { secret: jwtConfig.refreshSecret, expiresIn: jwtConfig.refreshTtl },
+      {
+        secret: jwtConfig.refreshSecret,
+        expiresIn: jwtConfig.refreshTtl as JwtSignOptions['expiresIn'],
+      },
     );
 
     const expiresAt = DateTime.now()
