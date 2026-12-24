@@ -24,6 +24,7 @@ This is a portfolio-grade backend demonstrating real scheduling algorithms, time
 - [Monitoring](#monitoring)
 - [Backup and recovery](#backup-and-recovery)
 - [Diagnostics](#diagnostics)
+- [Runbooks](#runbooks)
 - [Prisma commands](#prisma-commands)
 - [Seed credentials](#seed-credentials)
 - [Swagger / API docs](#swagger--api-docs)
@@ -269,6 +270,10 @@ The backup volume is in the same cluster as the database, so losing the whole cl
 ## Diagnostics
 
 `scripts/diagnose.py` checks deployments, pods, jobs, volumes, backup age and error logs, and prints what is wrong. It only reads, and exits with 1 when it finds a problem.
+
+## Runbooks
+
+[`docs/runbooks`](docs/runbooks/README.md) (in Azerbaijani) covers deployment and rollback, backup and recovery, every alert, first-line troubleshooting, and an incident report template.
 
 ## Prisma commands
 
