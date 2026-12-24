@@ -22,6 +22,8 @@ This is a portfolio-grade backend demonstrating real scheduling algorithms, time
 - [CI pipeline](#ci-pipeline)
 - [Kubernetes](#kubernetes)
 - [Monitoring](#monitoring)
+- [Backup and recovery](#backup-and-recovery)
+- [Diagnostics](#diagnostics)
 - [Prisma commands](#prisma-commands)
 - [Seed credentials](#seed-credentials)
 - [Swagger / API docs](#swagger--api-docs)
@@ -205,7 +207,7 @@ Every pull request and every push to `main` runs [`ci.yml`](.github/workflows/ci
 | Lint, unit tests, build | ESLint, Prettier, type check, unit tests, `nest build` |
 | Integration tests | Migrations and API tests against PostgreSQL and Redis containers |
 | Dependency audit | Fails on high or critical vulnerabilities in production packages |
-| Deploy to a k3d cluster | Tests the alert rules, installs the Helm chart, calls the API through the HTTPS ingress, then installs monitoring and checks that metrics, alerts and logs arrive |
+| Deploy to a k3d cluster | Tests the alert rules, installs the Helm chart, calls the API through the HTTPS ingress, then installs monitoring, checks that metrics, alerts and logs arrive, and runs the recovery drill |
 | Build, scan and publish image | Starts the full Compose stack from the image, scans it with Trivy, and on `main` pushes it to GHCR as `sha-<commit>` and `latest` |
 
 Third-party actions are pinned to commit SHAs; Dependabot proposes updates weekly.
@@ -245,8 +247,28 @@ scripts/monitoring.sh grafana    # open Grafana; the dashboard is called "Bookif
 ```
 
 - **Metrics**: the API and worker serve `/metrics` on a separate port that the ingress does not expose. They cover request rate, errors and latency per route, queue depth, and job results.
-- **Alerts**: eight rules in [`alerts.yaml`](deploy/helm/bookify/files/alerts.yaml), with unit tests (`scripts/test-alerts.sh`). Health checks are left out of the error rate so they cannot hide real failures. Alerts show in Alertmanager; no receiver is configured by default.
+- **Alerts**: nine rules in [`alerts.yaml`](deploy/helm/bookify/files/alerts.yaml), with unit tests (`scripts/test-alerts.sh`). Health checks are left out of the error rate so they cannot hide real failures. Alerts show in Alertmanager; no receiver is configured by default.
 - **Logs**: Alloy sends pod logs and Kubernetes events to Loki. Every API log line carries the `x-request-id`, so one request can be followed in Grafana: `{namespace="bookify"} | json | req_id="<id>"`.
+
+## Backup and recovery
+
+A CronJob dumps PostgreSQL every day, checks that the dump is readable, stores it with a checksum and deletes dumps older than 14 days. An alert fires if no backup succeeds for 26 hours.
+
+```bash
+scripts/backup.sh create      # back up now
+scripts/backup.sh list
+scripts/backup.sh download    # copy the newest dump off the cluster
+scripts/backup.sh restore     # restore the newest dump
+scripts/dr-drill.sh           # destroy the database volume and recover it (k3d only)
+```
+
+A restore goes into a new database that is then swapped in, so the previous one is kept and a wrong restore can be undone. CI runs the recovery drill on every change and reports the measured recovery time.
+
+The backup volume is in the same cluster as the database, so losing the whole cluster loses both: copy dumps elsewhere with `download`. Redis is not backed up; reminders scheduled there are lost with its volume.
+
+## Diagnostics
+
+`scripts/diagnose.py` checks deployments, pods, jobs, volumes, backup age and error logs, and prints what is wrong. It only reads, and exits with 1 when it finds a problem.
 
 ## Prisma commands
 

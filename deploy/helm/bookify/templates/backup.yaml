@@ -1,0 +1,80 @@
+{{- if and .Values.backup.enabled .Values.postgresql.enabled }}
+{{- $name := include "bookify.name" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-backup-scripts
+  labels: {{- include "bookify.labels" (dict "root" . "component" "backup") | nindent 4 }}
+data:
+  backup.sh: |- {{- .Files.Get "files/backup.sh" | nindent 4 }}
+  restore.sh: |- {{- .Files.Get "files/restore.sh" | nindent 4 }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-backups
+  labels: {{- include "bookify.labels" (dict "root" . "component" "backup") | nindent 4 }}
+  annotations:
+    # Backups must outlive the release they protect.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.backup.storage }}
+{{- range $action := list "backup" "restore" }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}-{{ $action }}
+  labels: {{- include "bookify.labels" (dict "root" $ "component" "backup") | nindent 4 }}
+spec:
+  schedule: {{ $.Values.backup.schedule | quote }}
+  {{- if eq $action "restore" }}
+  # Never runs on its own: scripts/backup.sh uses it as a Job template.
+  suspend: true
+  {{- end }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: {{ ternary 2 0 (eq $action "backup") }}
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 172800
+      template:
+        metadata:
+          labels: {{- include "bookify.labels" (dict "root" $ "component" "backup") | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            fsGroup: 70
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: {{ $action }}
+              image: {{ $.Values.postgresql.image }}
+              securityContext: {{- include "bookify.containerSecurity" $ | nindent 16 }}
+              command: [sh, /scripts/{{ $action }}.sh]
+              env:
+                - { name: PGHOST, value: {{ $name }}-postgres }
+                - { name: PGUSER, value: bookify }
+                - { name: PGDATABASE, value: bookify }
+                - { name: RETENTION_DAYS, value: {{ $.Values.backup.retentionDays | quote }} }
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: { name: {{ $.Values.existingSecret }}, key: POSTGRES_PASSWORD }
+              volumeMounts:
+                - { name: backups, mountPath: /backups }
+                - { name: scripts, mountPath: /scripts, readOnly: true }
+          volumes:
+            - name: backups
+              persistentVolumeClaim: { claimName: {{ $name }}-backups }
+            - name: scripts
+              configMap: { name: {{ $name }}-backup-scripts }
+{{- end }}
+{{- end }}

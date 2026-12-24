@@ -106,6 +106,9 @@ jobs:
           scripts/monitoring.sh install
           scripts/local-cluster.sh deploy
           scripts/monitoring.sh check
+      - name: Run the disaster recovery drill
+        run: scripts/dr-drill.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: scripts/diagnose.py --since 1m
       - name: Diagnostics
         if: failure()
         run: |

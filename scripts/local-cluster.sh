@@ -65,7 +65,13 @@ deploy() {
     --set image.repository="$IMAGE" --set image.tag="$tag" \
     --set ingress.tlsSecret=bookify-tls \
     --set monitoring.enabled="$monitoring" \
-    --wait --timeout 5m
+    --timeout 5m
+  # Not helm --wait: the backup volume stays Pending until the first backup uses it.
+  local workload
+  for workload in statefulset/bookify-postgres statefulset/bookify-redis \
+    deployment/bookify-api deployment/bookify-worker; do
+    kube rollout status "$workload" --timeout=180s
+  done
   kube get pods
   echo "Ready: https://$HOST:8443/docs (self-signed certificate)"
 }
