@@ -51,6 +51,12 @@ groups:
         annotations:
           summary: '{{ $labels.pod }} restarted more than 3 times in 15 minutes'
           runbook_url: __RUNBOOK__#bookifypodrestarting
+      - alert: BookifyBackupMissing
+        expr: time() - kube_cronjob_status_last_successful_time{namespace="__NAMESPACE__", cronjob="__NAME__-backup"} > 26 * 3600
+        labels: { severity: critical }
+        annotations:
+          summary: 'The last successful database backup is {{ $value | humanizeDuration }} old'
+          runbook_url: __RUNBOOK__#bookifybackupmissing
       - alert: BookifyVolumeAlmostFull
         expr: |
           kubelet_volume_stats_available_bytes{namespace="__NAMESPACE__"}

@@ -30,3 +30,4 @@ prisma/*.db
 # misc
 coverage/
 *.tsbuildinfo
+backups/

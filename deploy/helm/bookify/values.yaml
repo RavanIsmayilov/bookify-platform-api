@@ -61,6 +61,14 @@ redis:
     limits: { memory: 256Mi }
 externalRedisHost: ""
 
+# Daily dump of the in-cluster PostgreSQL to its own volume. The volume lives in
+# the same cluster, so copy dumps elsewhere too: scripts/backup.sh download.
+backup:
+  enabled: true
+  schedule: "0 1 * * *" # UTC
+  retentionDays: 14
+  storage: 5Gi
+
 # Needs the Prometheus Operator CRDs; see scripts/monitoring.sh.
 monitoring:
   enabled: false
