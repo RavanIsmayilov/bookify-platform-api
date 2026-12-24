@@ -1,0 +1,40 @@
+{{- if .Values.monitoring.enabled }}
+{{- $name := include "bookify.name" . }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ $name }}
+  labels: {{- include "bookify.labels" (dict "root" . "component" "monitoring") | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bookify
+      app.kubernetes.io/instance: {{ .Release.Name }}
+    matchExpressions:
+      - { key: app.kubernetes.io/component, operator: In, values: [api, worker] }
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 15s
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_label_app_kubernetes_io_component]
+          targetLabel: component
+        - targetLabel: job
+          replacement: {{ $name }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $name }}
+  labels: {{- include "bookify.labels" (dict "root" . "component" "monitoring") | nindent 4 }}
+spec: {{- .Files.Get "files/alerts.yaml" | replace "__NAME__" $name | replace "__NAMESPACE__" .Release.Namespace | replace "__RUNBOOK__" .Values.monitoring.runbookUrl | nindent 2 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-dashboard
+  labels:
+    {{- include "bookify.labels" (dict "root" . "component" "monitoring") | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+  bookify.json: |- {{- .Files.Get "files/dashboard.json" | nindent 4 }}
+{{- end }}

@@ -1,9 +1,11 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Processor } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 
 import { JOB_NAMES, QUEUE_NAMES } from '../../common/constants';
 import { NotificationsService } from '../../modules/notifications/notifications.service';
+
+import { InstrumentedProcessor } from './instrumented.processor';
 
 interface SendReminderJobData {
   bookingId: string;
@@ -11,7 +13,7 @@ interface SendReminderJobData {
 }
 
 @Processor(QUEUE_NAMES.REMINDERS)
-export class ReminderProcessor extends WorkerHost {
+export class ReminderProcessor extends InstrumentedProcessor {
   private readonly logger = new Logger(ReminderProcessor.name);
 
   constructor(private readonly notificationsService: NotificationsService) {

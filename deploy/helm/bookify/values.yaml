@@ -61,6 +61,11 @@ redis:
     limits: { memory: 256Mi }
 externalRedisHost: ""
 
+# Needs the Prometheus Operator CRDs; see scripts/monitoring.sh.
+monitoring:
+  enabled: false
+  runbookUrl: https://github.com/RavanIsmayilov/bookify-platform-api/blob/main/docs/runbooks/alerts.md
+
 # Read-only access for first-line diagnostics: workloads, events and logs, but no Secrets.
 supportRole:
   enabled: true

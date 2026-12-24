@@ -83,13 +83,14 @@ jobs:
   kubernetes:
     name: Deploy to a k3d cluster
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       K3D_VERSION: v5.9.0
       K3D_SHA256: 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: helm lint --strict deploy/helm/bookify
+      - run: helm lint --strict deploy/helm/bookify --set monitoring.enabled=true
+      - run: scripts/test-alerts.sh
       - name: Install k3d
         run: |
           curl -fsSLo k3d "https://github.com/k3d-io/k3d/releases/download/$K3D_VERSION/k3d-linux-amd64"
@@ -100,10 +101,16 @@ jobs:
         run: |
           curl --fail --silent --show-error --insecure --retry 10 --retry-delay 3 --retry-all-errors \
             --resolve bookify.localhost:8443:127.0.0.1 https://bookify.localhost:8443/ready
+      - name: Install monitoring and check that metrics, alerts and logs arrive
+        run: |
+          scripts/monitoring.sh install
+          scripts/local-cluster.sh deploy
+          scripts/monitoring.sh check
       - name: Diagnostics
         if: failure()
         run: |
-          kubectl -n bookify get pods -o wide
+          kubectl get pods -A -o wide
+          kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -40
           kubectl -n bookify get events --sort-by=.lastTimestamp
           kubectl -n bookify logs -l app.kubernetes.io/name=bookify --all-containers --prefix --tail=50
 

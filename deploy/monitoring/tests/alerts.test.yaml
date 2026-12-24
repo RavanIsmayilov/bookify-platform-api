@@ -1,0 +1,44 @@
+# Run with scripts/test-alerts.sh
+rule_files: [rules.yaml]
+evaluation_interval: 1m
+tests:
+  - name: 10% of requests failing fires after five minutes
+    interval: 1m
+    input_series:
+      - { series: 'http_request_duration_seconds_count{job="bookify", status="200"}', values: '0+90x20' }
+      - { series: 'http_request_duration_seconds_count{job="bookify", status="500"}', values: '0+10x20' }
+    alert_rule_test:
+      - { eval_time: 4m, alertname: BookifyHighErrorRate, exp_alerts: [] }
+      - eval_time: 12m
+        alertname: BookifyHighErrorRate
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: 10% of API requests fail with a 5xx status
+              runbook_url: https://github.com/RavanIsmayilov/bookify-platform-api/blob/main/docs/runbooks/alerts.md#bookifyhigherrorrate
+  - name: client errors do not count as failures
+    interval: 1m
+    input_series:
+      - { series: 'http_request_duration_seconds_count{job="bookify", status="404"}', values: '0+100x20' }
+    alert_rule_test:
+      - { eval_time: 12m, alertname: BookifyHighErrorRate, exp_alerts: [] }
+  - name: API without ready pods fires after one minute
+    interval: 1m
+    input_series:
+      - { series: 'kube_deployment_status_replicas_available{namespace="bookify", deployment="bookify-api"}', values: '2 2 0 0 0' }
+    alert_rule_test:
+      - { eval_time: 2m, alertname: BookifyApiUnavailable, exp_alerts: [] }
+      - eval_time: 3m
+        alertname: BookifyApiUnavailable
+        exp_alerts:
+          - exp_labels: { severity: critical, namespace: bookify, deployment: bookify-api }
+            exp_annotations:
+              summary: No API pod is ready, so all requests fail
+              runbook_url: https://github.com/RavanIsmayilov/bookify-platform-api/blob/main/docs/runbooks/alerts.md#bookifyapiunavailable
+  - name: backlog reported by two workers is not added up
+    interval: 1m
+    input_series:
+      - { series: 'bookify_queue_jobs{job="bookify", queue="notifications", state="waiting", pod="a"}', values: '60x20' }
+      - { series: 'bookify_queue_jobs{job="bookify", queue="notifications", state="waiting", pod="b"}', values: '60x20' }
+    alert_rule_test:
+      - { eval_time: 15m, alertname: BookifyQueueBacklog, exp_alerts: [] }

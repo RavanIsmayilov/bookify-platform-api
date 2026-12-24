@@ -14,6 +14,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { PrismaModule } from './infrastructure/database/prisma.module';
 import { RedisModule } from './infrastructure/cache/redis.module';
 import { LoggingModule } from './infrastructure/logging/logging.module';
+import { MetricsModule } from './infrastructure/metrics/metrics.module';
 import { QueueModule } from './infrastructure/queue/queue.module';
 
 import { AuthModule } from './modules/auth/auth.module';
@@ -45,6 +46,7 @@ import { HealthModule } from './modules/health/health.module';
       inject: [ConfigService],
     }),
     LoggingModule,
+    MetricsModule,
     PrismaModule,
     RedisModule,
     QueueModule,

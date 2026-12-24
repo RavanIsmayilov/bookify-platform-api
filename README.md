@@ -21,6 +21,7 @@ This is a portfolio-grade backend demonstrating real scheduling algorithms, time
 - [Tests](#tests)
 - [CI pipeline](#ci-pipeline)
 - [Kubernetes](#kubernetes)
+- [Monitoring](#monitoring)
 - [Prisma commands](#prisma-commands)
 - [Seed credentials](#seed-credentials)
 - [Swagger / API docs](#swagger--api-docs)
@@ -204,7 +205,7 @@ Every pull request and every push to `main` runs [`ci.yml`](.github/workflows/ci
 | Lint, unit tests, build | ESLint, Prettier, type check, unit tests, `nest build` |
 | Integration tests | Migrations and API tests against PostgreSQL and Redis containers |
 | Dependency audit | Fails on high or critical vulnerabilities in production packages |
-| Deploy to a k3d cluster | Installs the Helm chart and calls the API through the HTTPS ingress |
+| Deploy to a k3d cluster | Tests the alert rules, installs the Helm chart, calls the API through the HTTPS ingress, then installs monitoring and checks that metrics, alerts and logs arrive |
 | Build, scan and publish image | Starts the full Compose stack from the image, scans it with Trivy, and on `main` pushes it to GHCR as `sha-<commit>` and `latest` |
 
 Third-party actions are pinned to commit SHAs; Dependabot proposes updates weekly.
@@ -234,6 +235,18 @@ The chart in [`deploy/helm/bookify`](deploy/helm/bookify) deploys:
 The chart does not create secrets. It reads them from the Secret named in `existingSecret`; the local script generates random values.
 
 Rate-limit counters are kept in memory, so each API replica counts separately.
+
+## Monitoring
+
+```bash
+scripts/monitoring.sh install    # Prometheus, Alertmanager, Grafana, Loki, Alloy
+scripts/local-cluster.sh deploy  # turns on Bookify's metrics, alerts and dashboard
+scripts/monitoring.sh grafana    # open Grafana; the dashboard is called "Bookify"
+```
+
+- **Metrics**: the API and worker serve `/metrics` on a separate port that the ingress does not expose. They cover request rate, errors and latency per route, queue depth, and job results.
+- **Alerts**: eight rules in [`alerts.yaml`](deploy/helm/bookify/files/alerts.yaml), with unit tests (`scripts/test-alerts.sh`). Health checks are left out of the error rate so they cannot hide real failures. Alerts show in Alertmanager; no receiver is configured by default.
+- **Logs**: Alloy sends pod logs and Kubernetes events to Loki. Every API log line carries the `x-request-id`, so one request can be followed in Grafana: `{namespace="bookify"} | json | req_id="<id>"`.
 
 ## Prisma commands
 

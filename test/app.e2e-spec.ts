@@ -6,6 +6,7 @@ import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { MetricsService } from '../src/infrastructure/metrics/metrics.service';
 
 /** Runs against a real PostgreSQL and Redis; see "Tests" in the README. */
 describe('Bookify API (e2e)', () => {
@@ -66,6 +67,14 @@ describe('Bookify API (e2e)', () => {
     await http().get('/health').set('x-request-id', 'trace-1').expect('x-request-id', 'trace-1');
     const response = await http().get('/api/v1/auth/me').expect(401);
     expect(response.headers['x-request-id']).toBeDefined();
+  });
+
+  it('records request metrics by route pattern', async () => {
+    await http().get('/health').expect(200);
+    const metrics = await app.get(MetricsService).registry.metrics();
+    expect(metrics).toContain(
+      'http_request_duration_seconds_count{method="GET",route="/health",status="200"}',
+    );
   });
 
   it('logs in and rejects a wrong password', async () => {

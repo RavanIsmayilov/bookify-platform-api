@@ -1,6 +1,7 @@
 export interface AppConfig {
   nodeEnv: string;
   port: number;
+  metricsPort: number;
   trustProxyHops: number;
   apiPrefix: string;
   corsOrigins: string[];
@@ -44,6 +45,7 @@ export interface AppConfig {
 export default (): AppConfig => ({
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port: parseInt(process.env.PORT ?? '3000', 10),
+  metricsPort: parseInt(process.env.METRICS_PORT ?? '0', 10),
   trustProxyHops: parseInt(process.env.TRUST_PROXY_HOPS ?? '0', 10),
   apiPrefix: process.env.API_PREFIX ?? 'api/v1',
   corsOrigins: (process.env.CORS_ORIGINS ?? '')
