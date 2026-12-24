@@ -1,5 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { BookingStatus, PaymentEventType, PaymentProvider, PaymentStatus, Prisma } from '@prisma/client';
+import {
+  BookingStatus,
+  PaymentEventType,
+  PaymentProvider,
+  PaymentStatus,
+  Prisma,
+} from '@prisma/client';
 
 import { AUDIT_ACTIONS } from '../../common/constants';
 import {
@@ -41,7 +47,12 @@ export class PaymentsService {
     private readonly bookingsService: BookingsService,
   ) {}
 
-  async createIntent(organizationId: string, actorId: string, dto: CreatePaymentIntentDto, idempotencyKey?: string) {
+  async createIntent(
+    organizationId: string,
+    actorId: string,
+    dto: CreatePaymentIntentDto,
+    idempotencyKey?: string,
+  ) {
     if (idempotencyKey) {
       const existing = await this.prisma.payment.findUnique({
         where: { organizationId_idempotencyKey: { organizationId, idempotencyKey } },
@@ -49,16 +60,24 @@ export class PaymentsService {
       if (existing) return existing;
     }
 
-    const booking = await this.prisma.booking.findFirst({ where: { id: dto.bookingId, organizationId } });
+    const booking = await this.prisma.booking.findFirst({
+      where: { id: dto.bookingId, organizationId },
+    });
     if (!booking) {
       throw new NotFoundAppException('Booking', dto.bookingId);
     }
 
     const existingActivePayment = await this.prisma.payment.findFirst({
-      where: { bookingId: booking.id, status: { in: [PaymentStatus.PENDING, PaymentStatus.AUTHORIZED, PaymentStatus.PAID] } },
+      where: {
+        bookingId: booking.id,
+        status: { in: [PaymentStatus.PENDING, PaymentStatus.AUTHORIZED, PaymentStatus.PAID] },
+      },
     });
     if (existingActivePayment) {
-      throw new ConflictAppException('This booking already has an active or completed payment', ErrorCode.CONFLICT);
+      throw new ConflictAppException(
+        'This booking already has an active or completed payment',
+        ErrorCode.CONFLICT,
+      );
     }
 
     const key = idempotencyKey ?? `${booking.id}:${Date.now()}`;
@@ -137,8 +156,15 @@ export class PaymentsService {
   async refund(organizationId: string, actorId: string, paymentId: string, dto: RefundPaymentDto) {
     const payment = await this.getOwnedPayment(organizationId, paymentId);
 
-    if (payment.status !== PaymentStatus.PAID && payment.status !== PaymentStatus.PARTIALLY_REFUNDED) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, 'Only paid payments can be refunded', 409);
+    if (
+      payment.status !== PaymentStatus.PAID &&
+      payment.status !== PaymentStatus.PARTIALLY_REFUNDED
+    ) {
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        'Only paid payments can be refunded',
+        409,
+      );
     }
 
     const remaining = toDecimal(payment.amount).minus(toDecimal(payment.refundedAmount));
@@ -152,7 +178,11 @@ export class PaymentsService {
       );
     }
 
-    const providerResult = await this.paymentProvider.refund(payment.providerReference, refundAmount, payment.currency);
+    const providerResult = await this.paymentProvider.refund(
+      payment.providerReference,
+      refundAmount,
+      payment.currency,
+    );
     const newRefundedTotal = toDecimal(payment.refundedAmount).plus(refundAmount);
     const isFullyRefunded = newRefundedTotal.greaterThanOrEqualTo(toDecimal(payment.amount));
 
@@ -170,7 +200,10 @@ export class PaymentsService {
         data: {
           paymentId: payment.id,
           type: PaymentEventType.REFUNDED,
-          payload: { providerReference: providerResult.providerReference, amount: refundAmount.toString() },
+          payload: {
+            providerReference: providerResult.providerReference,
+            amount: refundAmount.toString(),
+          },
         },
       });
 
@@ -207,7 +240,9 @@ export class PaymentsService {
     providerReference: string;
     payload: Record<string, unknown>;
   }) {
-    const payment = await this.prisma.payment.findFirst({ where: { providerReference: envelope.providerReference } });
+    const payment = await this.prisma.payment.findFirst({
+      where: { providerReference: envelope.providerReference },
+    });
     if (!payment) {
       throw new NotFoundAppException('Payment', envelope.providerReference);
     }

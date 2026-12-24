@@ -18,7 +18,9 @@ export class OrganizationsService {
   ) {}
 
   async getOwn(organizationId: string) {
-    const organization = await this.prisma.organization.findUnique({ where: { id: organizationId } });
+    const organization = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+    });
     if (!organization) {
       throw new NotFoundAppException('Organization', organizationId);
     }
@@ -27,7 +29,10 @@ export class OrganizationsService {
 
   async updateOwn(organizationId: string, actorId: string, dto: UpdateOrganizationDto) {
     if (dto.timezone && !isValidIanaTimezone(dto.timezone)) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, `"${dto.timezone}" is not a valid IANA timezone`);
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        `"${dto.timezone}" is not a valid IANA timezone`,
+      );
     }
 
     const previous = await this.getOwn(organizationId);
@@ -48,7 +53,11 @@ export class OrganizationsService {
       action: AUDIT_ACTIONS.ORGANIZATION_UPDATED,
       entityType: 'Organization',
       entityId: organizationId,
-      previousValues: { name: previous.name, timezone: previous.timezone, currency: previous.currency },
+      previousValues: {
+        name: previous.name,
+        timezone: previous.timezone,
+        currency: previous.currency,
+      },
       newValues: { name: updated.name, timezone: updated.timezone, currency: updated.currency },
     });
 

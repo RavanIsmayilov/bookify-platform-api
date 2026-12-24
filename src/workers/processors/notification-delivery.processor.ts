@@ -79,7 +79,12 @@ export class NotificationDeliveryProcessor extends WorkerHost {
           data: { status: NotificationStatus.FAILED },
         }),
         this.prisma.notificationAttempt.create({
-          data: { notificationId: notification.id, attemptNumber, success: false, errorMessage: message },
+          data: {
+            notificationId: notification.id,
+            attemptNumber,
+            success: false,
+            errorMessage: message,
+          },
         }),
       ]);
 

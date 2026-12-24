@@ -20,7 +20,9 @@ export class ReminderProcessor extends WorkerHost {
 
   async process(job: Job<SendReminderJobData>): Promise<void> {
     if (job.name !== JOB_NAMES.SEND_REMINDER) return;
-    this.logger.debug(`Processing reminder for booking ${job.data.bookingId} (offset ${job.data.offsetMinutes}m)`);
+    this.logger.debug(
+      `Processing reminder for booking ${job.data.bookingId} (offset ${job.data.offsetMinutes}m)`,
+    );
     await this.notificationsService.sendBookingReminder(job.data.bookingId);
   }
 }

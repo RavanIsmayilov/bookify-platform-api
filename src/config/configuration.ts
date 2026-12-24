@@ -82,14 +82,8 @@ export default (): AppConfig => ({
     holdTtlSeconds: parseInt(process.env.HOLD_TTL_SECONDS ?? '600', 10),
     minBookingNoticeMinutes: parseInt(process.env.MIN_BOOKING_NOTICE_MINUTES ?? '30', 10),
     maxAdvanceBookingDays: parseInt(process.env.MAX_ADVANCE_BOOKING_DAYS ?? '90', 10),
-    defaultSlotIntervalMinutes: parseInt(
-      process.env.DEFAULT_SLOT_INTERVAL_MINUTES ?? '15',
-      10,
-    ),
-    cancellationDeadlineHours: parseInt(
-      process.env.CANCELLATION_DEADLINE_HOURS ?? '24',
-      10,
-    ),
+    defaultSlotIntervalMinutes: parseInt(process.env.DEFAULT_SLOT_INTERVAL_MINUTES ?? '15', 10),
+    cancellationDeadlineHours: parseInt(process.env.CANCELLATION_DEADLINE_HOURS ?? '24', 10),
   },
   reminders: {
     offsetsMinutes: (process.env.REMINDER_OFFSETS_MINUTES ?? '1440,60')

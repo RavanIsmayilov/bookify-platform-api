@@ -34,7 +34,11 @@ export class ReportsService {
       select: { id: true, name: true },
     });
     const nameById = new Map(branches.map((b) => [b.id, b.name]));
-    return rows.map((row) => ({ branchId: row.branchId, branchName: nameById.get(row.branchId), count: row._count._all }));
+    return rows.map((row) => ({
+      branchId: row.branchId,
+      branchName: nameById.get(row.branchId),
+      count: row._count._all,
+    }));
   }
 
   async bookingsByStaff(organizationId: string, range: DateRangeQueryDto) {
@@ -48,7 +52,11 @@ export class ReportsService {
       select: { id: true, displayName: true },
     });
     const nameById = new Map(staff.map((s) => [s.id, s.displayName]));
-    return rows.map((row) => ({ staffId: row.staffId, staffName: nameById.get(row.staffId), count: row._count._all }));
+    return rows.map((row) => ({
+      staffId: row.staffId,
+      staffName: nameById.get(row.staffId),
+      count: row._count._all,
+    }));
   }
 
   async bookingsByService(organizationId: string, range: DateRangeQueryDto) {
@@ -63,7 +71,11 @@ export class ReportsService {
       select: { id: true, name: true },
     });
     const nameById = new Map(services.map((s) => [s.id, s.name]));
-    return rows.map((row) => ({ serviceId: row.serviceId, serviceName: nameById.get(row.serviceId), count: row._count._all }));
+    return rows.map((row) => ({
+      serviceId: row.serviceId,
+      serviceName: nameById.get(row.serviceId),
+      count: row._count._all,
+    }));
   }
 
   /** Alias of bookingsByService, ordered by popularity — kept as a distinct read model for the dashboard. */
@@ -71,7 +83,12 @@ export class ReportsService {
     return this.bookingsByService(organizationId, range);
   }
 
-  async trends(organizationId: string, range: DateRangeQueryDto, granularity: 'day' | 'week' | 'month', timezone: string) {
+  async trends(
+    organizationId: string,
+    range: DateRangeQueryDto,
+    granularity: 'day' | 'week' | 'month',
+    timezone: string,
+  ) {
     const rows = await this.prisma.$queryRaw<TrendRow[]>(Prisma.sql`
       SELECT date_trunc(${granularity}, "startAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}) AS bucket,
              COUNT(*)::bigint AS "bookingCount"
@@ -86,7 +103,10 @@ export class ReportsService {
   }
 
   async cancellationRate(organizationId: string, range: DateRangeQueryDto) {
-    const where = { organizationId, createdAt: { gte: range.resolvedFrom(), lte: range.resolvedTo() } };
+    const where = {
+      organizationId,
+      createdAt: { gte: range.resolvedFrom(), lte: range.resolvedTo() },
+    };
     const [total, cancelled] = await Promise.all([
       this.prisma.booking.count({ where }),
       this.prisma.booking.count({ where: { ...where, status: BookingStatus.CANCELLED } }),
@@ -95,7 +115,10 @@ export class ReportsService {
   }
 
   async noShowRate(organizationId: string, range: DateRangeQueryDto) {
-    const where = { organizationId, createdAt: { gte: range.resolvedFrom(), lte: range.resolvedTo() } };
+    const where = {
+      organizationId,
+      createdAt: { gte: range.resolvedFrom(), lte: range.resolvedTo() },
+    };
     const [total, noShow] = await Promise.all([
       this.prisma.booking.count({ where }),
       this.prisma.booking.count({ where: { ...where, status: BookingStatus.NO_SHOW } }),
@@ -108,7 +131,14 @@ export class ReportsService {
       by: ['staffId'],
       where: {
         organizationId,
-        status: { in: [BookingStatus.COMPLETED, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN, BookingStatus.IN_PROGRESS] },
+        status: {
+          in: [
+            BookingStatus.COMPLETED,
+            BookingStatus.CONFIRMED,
+            BookingStatus.CHECKED_IN,
+            BookingStatus.IN_PROGRESS,
+          ],
+        },
         startAt: { gte: range.resolvedFrom(), lte: range.resolvedTo() },
       },
       _sum: { price: true },
@@ -130,7 +160,9 @@ export class ReportsService {
   }
 
   async busiestHours(organizationId: string, range: DateRangeQueryDto, timezone: string) {
-    const rows = await this.prisma.$queryRaw<{ hourOfDay: number; bookingCount: bigint }[]>(Prisma.sql`
+    const rows = await this.prisma.$queryRaw<
+      { hourOfDay: number; bookingCount: bigint }[]
+    >(Prisma.sql`
       SELECT EXTRACT(HOUR FROM "startAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})::int AS "hourOfDay",
              COUNT(*)::bigint AS "bookingCount"
       FROM "bookings"
@@ -144,7 +176,11 @@ export class ReportsService {
 
   async revenue(organizationId: string, range: DateRangeQueryDto) {
     const aggregate = await this.prisma.payment.aggregate({
-      where: { organizationId, status: PaymentStatus.PAID, capturedAt: { gte: range.resolvedFrom(), lte: range.resolvedTo() } },
+      where: {
+        organizationId,
+        status: PaymentStatus.PAID,
+        capturedAt: { gte: range.resolvedFrom(), lte: range.resolvedTo() },
+      },
       _sum: { amount: true, refundedAmount: true },
       _count: { _all: true },
     });
@@ -162,7 +198,11 @@ export class ReportsService {
       _count: { _all: true },
       _sum: { amount: true },
     });
-    return rows.map((row) => ({ status: row.status, count: row._count._all, totalAmount: row._sum.amount ?? 0 }));
+    return rows.map((row) => ({
+      status: row.status,
+      count: row._count._all,
+      totalAmount: row._sum.amount ?? 0,
+    }));
   }
 
   async upcomingBookings(organizationId: string, page: number, pageSize: number) {
@@ -204,7 +244,14 @@ export class ReportsService {
         orderBy: { expiresAt: 'asc' },
         skip: (page - 1) * pageSize,
         take: pageSize,
-        select: { id: true, token: true, staffId: true, branchId: true, serviceId: true, expiresAt: true },
+        select: {
+          id: true,
+          token: true,
+          staffId: true,
+          branchId: true,
+          serviceId: true,
+          expiresAt: true,
+        },
       }),
       this.prisma.bookingHold.count({ where }),
     ]);
@@ -229,7 +276,16 @@ export class ReportsService {
 
     const header = 'bookingNumber,startAt,status,service,staff,branch,price,currency';
     const rows = bookings.map((b) =>
-      [b.bookingNumber, b.startAt.toISOString(), b.status, b.service.name, b.staff.displayName, b.branch.name, b.price.toString(), b.currency]
+      [
+        b.bookingNumber,
+        b.startAt.toISOString(),
+        b.status,
+        b.service.name,
+        b.staff.displayName,
+        b.branch.name,
+        b.price.toString(),
+        b.currency,
+      ]
         .map((value) => `"${String(value).replace(/"/g, '""')}"`)
         .join(','),
     );

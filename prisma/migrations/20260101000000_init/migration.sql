@@ -657,7 +657,8 @@ ALTER TABLE "idempotency_records" ADD CONSTRAINT "idempotency_records_organizati
 -- database; this constraint is the last line of defense against race
 -- conditions (e.g. two concurrent requests both passing the app-level check).
 --
--- We use a half-open range [blockedFrom, blockedUntil) via tstzrange with the
+-- We use a half-open range [blockedFrom, blockedUntil) via tsrange (Prisma
+-- DateTime columns are TIMESTAMP without time zone, stored in UTC) with the
 -- '[)' bound flag, matching the half-open interval convention used across the
 -- availability engine. Cancelled and no-show bookings are excluded from the
 -- constraint via a partial index (WHERE clause) since they no longer occupy
@@ -670,7 +671,7 @@ ALTER TABLE "bookings"
   ADD CONSTRAINT "bookings_no_staff_overlap"
   EXCLUDE USING gist (
     "staffId" WITH =,
-    tstzrange("blockedFrom", "blockedUntil", '[)') WITH &&
+    tsrange("blockedFrom", "blockedUntil", '[)') WITH &&
   )
   WHERE (status NOT IN ('CANCELLED', 'NO_SHOW'));
 
@@ -680,6 +681,6 @@ ALTER TABLE "booking_holds"
   ADD CONSTRAINT "booking_holds_no_staff_overlap"
   EXCLUDE USING gist (
     "staffId" WITH =,
-    tstzrange("blockedFrom", "blockedUntil", '[)') WITH &&
+    tsrange("blockedFrom", "blockedUntil", '[)') WITH &&
   )
   WHERE (status = 'ACTIVE');

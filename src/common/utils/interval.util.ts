@@ -31,10 +31,16 @@ export function subtractIntervals(
         continue;
       }
       if (blocker.start > segment.start) {
-        next.push({ start: segment.start, end: new Date(Math.min(blocker.start.getTime(), segment.end.getTime())) });
+        next.push({
+          start: segment.start,
+          end: new Date(Math.min(blocker.start.getTime(), segment.end.getTime())),
+        });
       }
       if (blocker.end < segment.end) {
-        next.push({ start: new Date(Math.max(blocker.end.getTime(), segment.start.getTime())), end: segment.end });
+        next.push({
+          start: new Date(Math.max(blocker.end.getTime(), segment.start.getTime())),
+          end: segment.end,
+        });
       }
     }
     remaining = next.filter((segment) => segment.start < segment.end);

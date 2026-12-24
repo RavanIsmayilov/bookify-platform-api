@@ -73,7 +73,10 @@ export class UsersService {
       where: { organizationId_email: { organizationId, email: dto.email.toLowerCase() } },
     });
     if (existing) {
-      throw new ConflictAppException('A user with this email already exists in this organization', ErrorCode.DUPLICATE_RESOURCE);
+      throw new ConflictAppException(
+        'A user with this email already exists in this organization',
+        ErrorCode.DUPLICATE_RESOURCE,
+      );
     }
 
     const passwordHash = await this.passwordService.hash(dto.password);

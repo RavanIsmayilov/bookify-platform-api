@@ -1,10 +1,11 @@
 import { DateTime } from 'luxon';
 
-import { HalfOpenInterval, mergeIntervals, subtractIntervals } from '../../common/utils/interval.util';
 import {
-  dayOfWeekFromLuxonWeekday,
-  localTimeToUtc,
-} from '../../common/utils/timezone.util';
+  HalfOpenInterval,
+  mergeIntervals,
+  subtractIntervals,
+} from '../../common/utils/interval.util';
+import { dayOfWeekFromLuxonWeekday, localTimeToUtc } from '../../common/utils/timezone.util';
 
 import {
   AvailabilityCalculationInput,
@@ -23,7 +24,9 @@ import {
  * [start, end). Local wall-clock times are only ever converted to UTC via
  * `localTimeToUtc`, which resolves DST correctly for the given date.
  */
-export function calculateAvailability(input: AvailabilityCalculationInput): AvailabilityDateGroup[] {
+export function calculateAvailability(
+  input: AvailabilityCalculationInput,
+): AvailabilityDateGroup[] {
   const groups: AvailabilityDateGroup[] = [];
   const earliestBookable = DateTime.fromJSDate(input.now).plus({
     minutes: input.minBookingNoticeMinutes,
@@ -86,7 +89,9 @@ export function calculateAvailability(input: AvailabilityCalculationInput): Avai
       }
     }
 
-    daySlots.sort((a, b) => (a.startAt < b.startAt ? -1 : a.startAt > b.startAt ? 1 : a.staffId.localeCompare(b.staffId)));
+    daySlots.sort((a, b) =>
+      a.startAt < b.startAt ? -1 : a.startAt > b.startAt ? 1 : a.staffId.localeCompare(b.staffId),
+    );
 
     if (daySlots.length > 0) {
       groups.push({ date: isoDate, slots: dedupeSlots(daySlots) });
@@ -100,11 +105,18 @@ export function calculateAvailability(input: AvailabilityCalculationInput): Avai
 
 function generateSlotsInWindow(
   window: HalfOpenInterval,
-  staff: { staffId: string; displayName: string; durationMinutes: number; bufferBeforeMinutes: number; bufferAfterMinutes: number },
+  staff: {
+    staffId: string;
+    displayName: string;
+    durationMinutes: number;
+    bufferBeforeMinutes: number;
+    bufferAfterMinutes: number;
+  },
   options: { slotIntervalMinutes: number; earliestBookable: DateTime; latestBookable: DateTime },
 ): AvailabilitySlot[] {
   const slots: AvailabilitySlot[] = [];
-  const totalBlockedMinutes = staff.bufferBeforeMinutes + staff.durationMinutes + staff.bufferAfterMinutes;
+  const totalBlockedMinutes =
+    staff.bufferBeforeMinutes + staff.durationMinutes + staff.bufferAfterMinutes;
 
   let candidateStart = DateTime.fromJSDate(window.start);
   const windowEnd = DateTime.fromJSDate(window.end);

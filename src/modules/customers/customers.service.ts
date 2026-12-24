@@ -88,7 +88,10 @@ export class CustomersService {
         where: { organizationId_normalizedEmail: { organizationId, normalizedEmail } },
       });
       if (existing) {
-        throw new ConflictAppException('A customer with this email already exists', ErrorCode.DUPLICATE_RESOURCE);
+        throw new ConflictAppException(
+          'A customer with this email already exists',
+          ErrorCode.DUPLICATE_RESOURCE,
+        );
       }
     }
 
@@ -127,7 +130,10 @@ export class CustomersService {
         where: { organizationId_normalizedEmail: { organizationId, normalizedEmail } },
       });
       if (existing) {
-        throw new ConflictAppException('A customer with this email already exists', ErrorCode.DUPLICATE_RESOURCE);
+        throw new ConflictAppException(
+          'A customer with this email already exists',
+          ErrorCode.DUPLICATE_RESOURCE,
+        );
       }
     }
 

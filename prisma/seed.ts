@@ -277,9 +277,24 @@ async function seedOrganization(input: {
 
   const customers = await Promise.all(
     [
-      { firstName: 'Chris', lastName: 'Customer', email: `chris@${input.slug}-customers.test`, phone: '+15550000001' },
-      { firstName: 'Dana', lastName: 'Client', email: `dana@${input.slug}-customers.test`, phone: '+15550000002' },
-      { firstName: 'Erin', lastName: 'Patron', email: `erin@${input.slug}-customers.test`, phone: '+15550000003' },
+      {
+        firstName: 'Chris',
+        lastName: 'Customer',
+        email: `chris@${input.slug}-customers.test`,
+        phone: '+15550000001',
+      },
+      {
+        firstName: 'Dana',
+        lastName: 'Client',
+        email: `dana@${input.slug}-customers.test`,
+        phone: '+15550000002',
+      },
+      {
+        firstName: 'Erin',
+        lastName: 'Patron',
+        email: `erin@${input.slug}-customers.test`,
+        phone: '+15550000003',
+      },
     ].map((c) =>
       prisma.customer.create({
         data: {

@@ -35,18 +35,16 @@ export function luxonWeekdayFromDayOfWeek(dayOfWeek: DayOfWeek): number {
  * because Luxon resolves the wall-clock time against the zone's actual offset
  * for that specific date, rather than a fixed offset.
  */
-export function localTimeToUtc(
-  isoDate: string,
-  localTime: string,
-  timezone: string,
-): DateTime {
+export function localTimeToUtc(isoDate: string, localTime: string, timezone: string): DateTime {
   const [hour, minute] = localTime.split(':').map(Number);
-  return DateTime.fromISO(isoDate, { zone: timezone }).set({
-    hour,
-    minute,
-    second: 0,
-    millisecond: 0,
-  }).toUTC();
+  return DateTime.fromISO(isoDate, { zone: timezone })
+    .set({
+      hour,
+      minute,
+      second: 0,
+      millisecond: 0,
+    })
+    .toUTC();
 }
 
 export function utcToTimezone(date: Date, timezone: string): DateTime {

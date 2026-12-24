@@ -4,7 +4,7 @@ A production-style, multi-tenant appointment and reservation management backend 
 
 This is a portfolio-grade backend demonstrating real scheduling algorithms, timezone-safe date handling, booking-conflict prevention at both the application and database level, concurrency control, multi-tenancy, payments, notifications, background jobs, and security hardening — not a CRUD tutorial.
 
-> **No automated tests were written or executed as part of this project.** Correctness was verified through static TypeScript compilation (`tsc --noEmit`) and a successful `nest build`. Manual verification steps are documented near the end of this README.
+[![CI](https://github.com/RavanIsmayilov/bookify-platform-api/actions/workflows/ci.yml/badge.svg)](https://github.com/RavanIsmayilov/bookify-platform-api/actions/workflows/ci.yml)
 
 ---
 
@@ -18,6 +18,8 @@ This is a portfolio-grade backend demonstrating real scheduling algorithms, time
 - [Environment variables](#environment-variables)
 - [Local setup](#local-setup)
 - [Docker setup](#docker-setup)
+- [Tests](#tests)
+- [CI pipeline](#ci-pipeline)
 - [Prisma commands](#prisma-commands)
 - [Seed credentials](#seed-credentials)
 - [Swagger / API docs](#swagger--api-docs)
@@ -56,7 +58,7 @@ This is a portfolio-grade backend demonstrating real scheduling algorithms, time
 
 ## Technology stack
 
-Node.js 20 LTS · TypeScript (strict) · NestJS 10 · PostgreSQL 16 · Prisma ORM 5 · Redis 7 · BullMQ · JWT + Passport · class-validator/class-transformer · Luxon · Swagger/OpenAPI · Pino (`nestjs-pino`) · Docker & Docker Compose · ESLint + Prettier · GitHub Actions.
+Node.js 24 LTS · TypeScript (strict) · NestJS 11 · PostgreSQL 16 · Prisma ORM 5 · Redis 7 · BullMQ · JWT + Passport · class-validator/class-transformer · Luxon · Swagger/OpenAPI · Pino (`nestjs-pino`) · Docker & Docker Compose · ESLint + Prettier · Jest · GitHub Actions · Trivy.
 
 ## Architecture overview
 
@@ -180,6 +182,30 @@ docker compose logs -f api
 ```
 
 The `api` service runs `prisma migrate deploy` automatically on container start before launching the server.
+
+## Tests
+
+```bash
+npm test                              # unit tests, no services needed
+docker compose up -d postgres redis   # the integration tests need both
+npm run prisma:migrate:deploy
+npm run test:e2e
+```
+
+The integration tests run the real HTTP pipeline against PostgreSQL and Redis. One of them sends five concurrent requests for the same slot and checks that exactly one succeeds.
+
+## CI pipeline
+
+Every pull request and every push to `main` runs [`ci.yml`](.github/workflows/ci.yml):
+
+| Job | What it checks |
+| --- | --- |
+| Lint, unit tests, build | ESLint, Prettier, type check, unit tests, `nest build` |
+| Integration tests | Migrations and API tests against PostgreSQL and Redis containers |
+| Dependency audit | Fails on high or critical vulnerabilities in production packages |
+| Build, scan and publish image | Starts the full Compose stack from the image, scans it with Trivy, and on `main` pushes it to GHCR as `sha-<commit>` and `latest` |
+
+Third-party actions are pinned to commit SHAs; Dependabot proposes updates weekly.
 
 ## Prisma commands
 
@@ -382,7 +408,7 @@ sequenceDiagram
 
 ## Manual verification steps
 
-Since no automated tests exist, verify the system manually after starting the stack:
+To walk through the parts the automated tests do not cover:
 
 1. `GET /health` and `GET /ready` return `200`.
 2. `POST /api/v1/auth/register` creates an organization + owner; log in with `POST /api/v1/auth/login`.
@@ -402,7 +428,7 @@ Since no automated tests exist, verify the system manually after starting the st
 - **In-app notifications** (`NotificationChannel.IN_APP`) exist in the schema/API, but the seeded/generated notification flow targets email/SMS to customers; the in-app channel is a scaffold for internal staff-facing alerts.
 - **Payment "confirmation"** is modeled as part of the webhook flow (an intent is authorized, then a `payment.succeeded` webhook captures it) rather than as a separate explicit step — mirroring how real gateways like Stripe work.
 - **CSV export** loads the full result set for the requested date range into memory before streaming it; very large exports would benefit from cursor-based streaming.
-- **No automated tests** were written or executed, per the scope of this exercise. Correctness was verified via strict TypeScript compilation and manual walkthroughs (see above).
+- **Test coverage is partial**: scheduling logic, booking concurrency, authentication and health checks are tested; payments, reports and notifications are not.
 - **Webhook signature verification** re-serializes the parsed JSON body rather than verifying against the raw request bytes, which is adequate for the bundled fake provider but not how a production HMAC check against a real gateway (e.g. Stripe) should be wired (those require the raw, unparsed body).
 
 ## Future improvements

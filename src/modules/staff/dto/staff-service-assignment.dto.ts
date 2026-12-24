@@ -14,7 +14,9 @@ export class StaffServiceAssignmentDto {
   @IsPositive()
   priceOverride?: number;
 
-  @ApiPropertyOptional({ description: 'Override the service default duration for this staff member' })
+  @ApiPropertyOptional({
+    description: 'Override the service default duration for this staff member',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

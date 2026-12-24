@@ -27,7 +27,10 @@ export class WeeklySchedulesService {
     await this.assertStaffAndBranchBelongToOrg(organizationId, dto.staffId, dto.branchId);
     this.assertValidTimeRange(dto.startLocalTime, dto.endLocalTime);
     if (dto.effectiveUntil && dto.effectiveUntil < dto.effectiveFrom) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, 'effectiveUntil must be after effectiveFrom');
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        'effectiveUntil must be after effectiveFrom',
+      );
     }
 
     await this.assertNoOverlap(dto);
@@ -77,7 +80,10 @@ export class WeeklySchedulesService {
 
   private assertValidTimeRange(start: string, end: string): void {
     if (parseLocalTimeToMinutes(start) >= parseLocalTimeToMinutes(end)) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, 'startLocalTime must be before endLocalTime');
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        'startLocalTime must be before endLocalTime',
+      );
     }
   }
 
