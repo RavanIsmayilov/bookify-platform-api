@@ -1,0 +1,16 @@
+# Single sign-on and notifications are not used.
+dex: { enabled: false }
+notifications: { enabled: false }
+applicationSet: { replicas: 0 }
+configs:
+  cm:
+    # The backup volume stays Pending until the first backup uses it. That is
+    # normal, so it must not keep the whole application in "Progressing".
+    resource.customizations.health.PersistentVolumeClaim: |
+      hs = {}
+      if obj.status ~= nil and obj.status.phase == "Lost" then
+        hs.status = "Degraded"
+      else
+        hs.status = "Healthy"
+      end
+      return hs

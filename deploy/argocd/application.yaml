@@ -1,0 +1,28 @@
+# Argo CD keeps the cluster equal to the chart on main. To deploy a version,
+# change image.tag below in a pull request; to roll back, revert that commit.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bookify
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/RavanIsmayilov/bookify-platform-api
+    targetRevision: main
+    path: deploy/helm/bookify
+    helm:
+      releaseName: bookify
+      parameters:
+        - name: image.tag
+          value: latest
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bookify
+  syncPolicy:
+    automated:
+      prune: true
+      # Undo manual changes, so that Git stays the only source of truth.
+      selfHeal: true
+    retry:
+      limit: 5

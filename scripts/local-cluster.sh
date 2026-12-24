@@ -53,6 +53,9 @@ deploy() {
 
   kubectl --context "$CONTEXT" create namespace "$NAMESPACE" --dry-run=client -o yaml |
     kubectl --context "$CONTEXT" apply -f -
+  # Reject pods that run as root or ask for extra privileges.
+  kubectl --context "$CONTEXT" label namespace "$NAMESPACE" --overwrite \
+    pod-security.kubernetes.io/enforce=restricted
   create_secrets
 
   local monitoring=false
