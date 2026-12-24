@@ -31,3 +31,8 @@ prisma/*.db
 coverage/
 *.tsbuildinfo
 backups/
+
+# terraform
+.terraform/
+*.tfstate*
+*.tfplan

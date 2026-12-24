@@ -117,10 +117,48 @@ jobs:
           kubectl -n bookify get events --sort-by=.lastTimestamp
           kubectl -n bookify logs -l app.kubernetes.io/name=bookify --all-containers --prefix --tail=50
 
+  gitops:
+    name: Terraform and Argo CD
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      K3D_VERSION: v5.9.0
+      K3D_SHA256: 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0
+      # Argo CD reads the chart from GitHub, so it needs a commit that exists there.
+      REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: terraform -chdir=infra/terraform fmt -check -diff
+      - name: Install k3d
+        run: |
+          curl -fsSLo k3d "https://github.com/k3d-io/k3d/releases/download/$K3D_VERSION/k3d-linux-amd64"
+          echo "$K3D_SHA256  k3d" | sha256sum --check
+          sudo install k3d /usr/local/bin/k3d
+      - run: docker build --tag bookify-platform-api:ci .
+      - run: IMAGE=bookify-platform-api:ci scripts/gitops.sh up
+      - name: Argo CD must undo a manual change
+        run: |
+          kubectl -n bookify scale deployment bookify-worker --replicas=0
+          for attempt in $(seq 1 30); do
+            [ "$(kubectl -n bookify get deployment bookify-worker -o jsonpath='{.spec.replicas}')" = 1 ] && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get pods -A
+          kubectl -n argocd describe application bookify | tail -60
+          kubectl -n bookify get events --sort-by=.lastTimestamp | tail -30
+
   image:
     name: Build, scan and publish image
     runs-on: ubuntu-latest
-    needs: [quality, integration, security, kubernetes]
+    needs: [quality, integration, security, kubernetes, gitops]
     timeout-minutes: 20
     permissions:
       contents: read

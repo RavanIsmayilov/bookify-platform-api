@@ -25,6 +25,7 @@ This is a portfolio-grade backend demonstrating real scheduling algorithms, time
 - [Backup and recovery](#backup-and-recovery)
 - [Diagnostics](#diagnostics)
 - [Runbooks](#runbooks)
+- [GitOps](#gitops)
 - [Prisma commands](#prisma-commands)
 - [Seed credentials](#seed-credentials)
 - [Swagger / API docs](#swagger--api-docs)
@@ -209,6 +210,7 @@ Every pull request and every push to `main` runs [`ci.yml`](.github/workflows/ci
 | Integration tests | Migrations and API tests against PostgreSQL and Redis containers |
 | Dependency audit | Fails on high or critical vulnerabilities in production packages |
 | Deploy to a k3d cluster | Tests the alert rules, installs the Helm chart, calls the API through the HTTPS ingress, then installs monitoring, checks that metrics, alerts and logs arrive, and runs the recovery drill |
+| Terraform and Argo CD | Prepares a cluster with Terraform, deploys the chart with Argo CD, and checks that a manual change is undone |
 | Build, scan and publish image | Starts the full Compose stack from the image, scans it with Trivy, and on `main` pushes it to GHCR as `sha-<commit>` and `latest` |
 
 Third-party actions are pinned to commit SHAs; Dependabot proposes updates weekly.
@@ -274,6 +276,20 @@ The backup volume is in the same cluster as the database, so losing the whole cl
 ## Runbooks
 
 [`docs/runbooks`](docs/runbooks/README.md) (in Azerbaijani) covers deployment and rollback, backup and recovery, every alert, first-line troubleshooting, and an incident report template.
+
+## GitOps
+
+```bash
+scripts/gitops.sh up      # needs Terraform and jq as well
+scripts/gitops.sh status
+scripts/gitops.sh ui      # open Argo CD
+```
+
+[Terraform](infra/terraform) prepares the cluster: a namespace that rejects privileged pods, random secrets, and Argo CD. Argo CD then deploys the chart from `main` and keeps the cluster equal to it: a release is a pull request that changes `image.tag` in [`application.yaml`](deploy/argocd/application.yaml), a rollback is a revert, and manual changes are undone.
+
+The Terraform state contains the generated passwords, so it is ignored by Git. Use an encrypted remote backend for a shared cluster.
+
+[`.gitlab-ci.yml`](.gitlab-ci.yml) has the lint, test, audit and image steps for GitLab. It has not been run on a GitLab instance yet.
 
 ## Prisma commands
 
