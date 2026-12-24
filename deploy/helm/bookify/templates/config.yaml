@@ -6,6 +6,7 @@ metadata:
 data:
   NODE_ENV: production
   PORT: "3000"
+  METRICS_PORT: "9464"
   {{- if .Values.redis.enabled }}
   REDIS_HOST: {{ include "bookify.name" . }}-redis
   {{- else }}

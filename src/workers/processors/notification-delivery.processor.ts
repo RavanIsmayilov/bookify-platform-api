@@ -1,4 +1,4 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Processor } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
 import { NotificationChannel, NotificationStatus } from '@prisma/client';
 import { Job } from 'bullmq';
@@ -12,13 +12,15 @@ import {
   SmsProvider,
 } from '../../infrastructure/notifications/notification-provider.interface';
 
+import { InstrumentedProcessor } from './instrumented.processor';
+
 interface SendNotificationJobData {
   notificationId: string;
   recipient: string | null;
 }
 
 @Processor(QUEUE_NAMES.NOTIFICATIONS)
-export class NotificationDeliveryProcessor extends WorkerHost {
+export class NotificationDeliveryProcessor extends InstrumentedProcessor {
   private readonly logger = new Logger(NotificationDeliveryProcessor.name);
 
   constructor(

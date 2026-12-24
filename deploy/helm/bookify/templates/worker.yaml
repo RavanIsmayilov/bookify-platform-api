@@ -18,4 +18,13 @@ spec:
         - name: worker
           {{- include "bookify.appContainer" . | nindent 10 }}
           command: [node, dist/workers/main.js]
+          ports:
+            - { name: metrics, containerPort: 9464 }
+          # Fails when the event loop hangs or Redis stops answering for a while.
+          livenessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
           resources: {{- toYaml .Values.worker.resources | nindent 12 }}

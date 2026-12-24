@@ -1,0 +1,40 @@
+# kube-prometheus-stack, sized for a local or test cluster.
+fullnameOverride: prometheus
+prometheus:
+  prometheusSpec:
+    retention: 7d
+    # Pick up monitors and rules from every namespace, not only this release's.
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources: { requests: { storage: 5Gi } }
+alertmanager:
+  # Alerts show in Alertmanager and Grafana only. Add a receiver (email, Slack,
+  # Telegram) here with its credentials in a Secret to send them out.
+  config:
+    route:
+      receiver: "null"
+      group_by: [alertname, namespace]
+    receivers:
+      - name: "null"
+grafana:
+  fullnameOverride: prometheus-grafana
+  sidecar:
+    dashboards: { searchNamespace: ALL }
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://loki:3100
+# k3s runs these inside one process, so they have no separate endpoints.
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+kubeEtcd: { enabled: false }

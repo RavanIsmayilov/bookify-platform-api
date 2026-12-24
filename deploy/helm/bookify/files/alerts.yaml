@@ -1,0 +1,62 @@
+groups:
+  - name: bookify
+    rules:
+      - alert: BookifyApiUnavailable
+        expr: kube_deployment_status_replicas_available{namespace="__NAMESPACE__", deployment="__NAME__-api"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: No API pod is ready, so all requests fail
+          runbook_url: __RUNBOOK__#bookifyapiunavailable
+      - alert: BookifyHighErrorRate
+        expr: |
+          sum(rate(http_request_duration_seconds_count{job="__NAME__", route!~"/health|/ready", status=~"5.."}[5m]))
+            / sum(rate(http_request_duration_seconds_count{job="__NAME__", route!~"/health|/ready"}[5m])) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: '{{ $value | humanizePercentage }} of API requests fail with a 5xx status'
+          runbook_url: __RUNBOOK__#bookifyhigherrorrate
+      - alert: BookifyHighLatency
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="__NAME__", route!~"/health|/ready"}[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: '95th percentile API latency is {{ $value | humanizeDuration }}'
+          runbook_url: __RUNBOOK__#bookifyhighlatency
+      - alert: BookifyWorkerDown
+        expr: kube_deployment_status_replicas_available{namespace="__NAMESPACE__", deployment="__NAME__-worker"} == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: No worker is running, so holds do not expire and notifications are not sent
+          runbook_url: __RUNBOOK__#bookifyworkerdown
+      - alert: BookifyQueueBacklog
+        expr: max by (queue) (bookify_queue_jobs{job="__NAME__", state="waiting"}) > 100
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $value }} jobs are waiting in the {{ $labels.queue }} queue'
+          runbook_url: __RUNBOOK__#bookifyqueuebacklog
+      - alert: BookifyJobsFailing
+        expr: sum by (queue) (increase(bookify_jobs_processed_total{job="__NAME__", result="failed"}[15m])) > 5
+        labels: { severity: warning }
+        annotations:
+          summary: 'Jobs in the {{ $labels.queue }} queue keep failing'
+          runbook_url: __RUNBOOK__#bookifyjobsfailing
+      - alert: BookifyPodRestarting
+        expr: increase(kube_pod_container_status_restarts_total{namespace="__NAMESPACE__", pod=~"__NAME__-.*"}[15m]) > 3
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $labels.pod }} restarted more than 3 times in 15 minutes'
+          runbook_url: __RUNBOOK__#bookifypodrestarting
+      - alert: BookifyVolumeAlmostFull
+        expr: |
+          kubelet_volume_stats_available_bytes{namespace="__NAMESPACE__"}
+            / kubelet_volume_stats_capacity_bytes{namespace="__NAMESPACE__"} < 0.15
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: '{{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free space left'
+          runbook_url: __RUNBOOK__#bookifyvolumealmostfull

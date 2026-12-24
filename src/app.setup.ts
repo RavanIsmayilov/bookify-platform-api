@@ -5,6 +5,7 @@ import * as express from 'express';
 import helmet from 'helmet';
 
 import { AppConfig } from './config/configuration';
+import { MetricsService } from './infrastructure/metrics/metrics.service';
 
 /** HTTP pipeline shared by the server entry point and the integration tests. */
 export function configureApp(app: NestExpressApplication): void {
@@ -13,6 +14,8 @@ export function configureApp(app: NestExpressApplication): void {
   // Behind an ingress, req.ip must come from X-Forwarded-For; otherwise the rate
   // limiter counts all clients as one.
   app.set('trust proxy', configService.get('trustProxyHops', { infer: true }));
+
+  app.use(app.get(MetricsService).httpMiddleware);
 
   const bodyLimit = configService.get('security', { infer: true }).bodyLimit;
   app.use(express.json({ limit: bodyLimit }));

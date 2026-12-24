@@ -6,6 +6,7 @@ import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { MetricsService } from '../src/infrastructure/metrics/metrics.service';
 
 /** Runs against a real PostgreSQL and Redis; see "Tests" in the README. */
 describe('Bookify API (e2e)', () => {
@@ -68,6 +69,14 @@ describe('Bookify API (e2e)', () => {
     expect(response.headers['x-request-id']).toBeDefined();
   });
 
+  it('records request metrics by route pattern', async () => {
+    await http().get('/health').expect(200);
+    const metrics = await app.get(MetricsService).registry.metrics();
+    expect(metrics).toContain(
+      'http_request_duration_seconds_count{method="GET",route="/health",status="200"}',
+    );
+  });
+
   it('logs in and rejects a wrong password', async () => {
     await http().post('/api/v1/auth/login').send(credentials).expect(200);
     await http()
@@ -122,11 +131,29 @@ describe('Bookify API (e2e)', () => {
     const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
 
     it('lets only one of several concurrent requests take a slot', async () => {
-      const startAt = inDays(2);
-      const responses = await Promise.all(Array.from({ length: 5 }, () => book(startAt)));
-      expect(responses.map((response) => response.status).sort()).toEqual([
-        201, 409, 409, 409, 409,
-      ]);
+      // Several rounds, because deadlocks only show with some timings.
+      for (let day = 4; day < 12; day += 1) {
+        const startAt = inDays(day);
+        const responses = await Promise.all(Array.from({ length: 5 }, () => book(startAt)));
+        expect(responses.map((response) => response.status).sort()).toEqual([
+          201, 409, 409, 409, 409,
+        ]);
+      }
+    });
+
+    it('lets only one of several concurrent requests hold a slot', async () => {
+      const { branchId, serviceId, staffId } = booking;
+      for (let day = 12; day < 20; day += 1) {
+        const body = { branchId, serviceId, staffId, startAt: inDays(day).toISOString() };
+        const responses = await Promise.all(
+          Array.from({ length: 5 }, () =>
+            http().post('/api/v1/holds').set('Authorization', `Bearer ${token}`).send(body),
+          ),
+        );
+        expect(responses.map((response) => response.status).sort()).toEqual([
+          201, 409, 409, 409, 409,
+        ]);
+      }
     });
 
     it('returns the same booking when a request is retried with its idempotency key', async () => {

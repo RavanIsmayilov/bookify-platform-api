@@ -55,10 +55,16 @@ deploy() {
     kubectl --context "$CONTEXT" apply -f -
   create_secrets
 
+  local monitoring=false
+  if kubectl --context "$CONTEXT" get crd podmonitors.monitoring.coreos.com >/dev/null 2>&1; then
+    monitoring=true
+  fi
+
   helm upgrade --install bookify deploy/helm/bookify \
     --kube-context "$CONTEXT" --namespace "$NAMESPACE" \
     --set image.repository="$IMAGE" --set image.tag="$tag" \
     --set ingress.tlsSecret=bookify-tls \
+    --set monitoring.enabled="$monitoring" \
     --wait --timeout 5m
   kube get pods
   echo "Ready: https://$HOST:8443/docs (self-signed certificate)"

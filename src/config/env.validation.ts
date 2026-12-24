@@ -20,6 +20,11 @@ class EnvironmentVariables {
 
   @IsInt()
   @Min(0)
+  @Max(65535)
+  METRICS_PORT: number = 0;
+
+  @IsInt()
+  @Min(0)
   TRUST_PROXY_HOPS: number = 0;
 
   @IsString()
