@@ -11,3 +11,5 @@ coverage
 test
 docs
 *.md
+deploy
+scripts

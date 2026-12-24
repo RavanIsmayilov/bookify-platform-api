@@ -20,6 +20,7 @@ This is a portfolio-grade backend demonstrating real scheduling algorithms, time
 - [Docker setup](#docker-setup)
 - [Tests](#tests)
 - [CI pipeline](#ci-pipeline)
+- [Kubernetes](#kubernetes)
 - [Prisma commands](#prisma-commands)
 - [Seed credentials](#seed-credentials)
 - [Swagger / API docs](#swagger--api-docs)
@@ -203,9 +204,36 @@ Every pull request and every push to `main` runs [`ci.yml`](.github/workflows/ci
 | Lint, unit tests, build | ESLint, Prettier, type check, unit tests, `nest build` |
 | Integration tests | Migrations and API tests against PostgreSQL and Redis containers |
 | Dependency audit | Fails on high or critical vulnerabilities in production packages |
+| Deploy to a k3d cluster | Installs the Helm chart and calls the API through the HTTPS ingress |
 | Build, scan and publish image | Starts the full Compose stack from the image, scans it with Trivy, and on `main` pushes it to GHCR as `sha-<commit>` and `latest` |
 
 Third-party actions are pinned to commit SHAs; Dependabot proposes updates weekly.
+
+## Kubernetes
+
+Requires Docker, [k3d](https://k3d.io), kubectl and Helm (`brew install k3d kubectl helm`).
+
+```bash
+scripts/local-cluster.sh up      # create the cluster, build the image, deploy
+open https://bookify.localhost:8443/docs
+scripts/local-cluster.sh deploy  # redeploy after a change
+scripts/local-cluster.sh down    # delete the cluster and its data
+```
+
+The chart in [`deploy/helm/bookify`](deploy/helm/bookify) deploys:
+
+| Resource | Notes |
+| --- | --- |
+| API | Two replicas, startup/liveness/readiness probes, zero-downtime rolling updates, disruption budget, optional autoscaling |
+| Migrations | Init container; Prisma's database lock makes it safe with several replicas |
+| Worker | Separate Deployment, scaled independently of the API |
+| PostgreSQL, Redis | Single-instance StatefulSets for local and test use; disable them to use managed services |
+| Ingress | HTTPS with the TLS Secret named in `ingress.tlsSecret` |
+| Access | Containers run as non-root with a read-only filesystem; network policies let only the API and worker reach the databases; a read-only support role can see workloads, events and logs but not Secrets |
+
+The chart does not create secrets. It reads them from the Secret named in `existingSecret`; the local script generates random values.
+
+Rate-limit counters are kept in memory, so each API replica counts separately.
 
 ## Prisma commands
 
