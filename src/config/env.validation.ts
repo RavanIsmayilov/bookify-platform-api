@@ -18,6 +18,10 @@ class EnvironmentVariables {
   @Max(65535)
   PORT: number = 3000;
 
+  @IsInt()
+  @Min(0)
+  TRUST_PROXY_HOPS: number = 0;
+
   @IsString()
   API_PREFIX: string = 'api/v1';
 

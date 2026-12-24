@@ -10,6 +10,10 @@ import { AppConfig } from './config/configuration';
 export function configureApp(app: NestExpressApplication): void {
   const configService = app.get(ConfigService<AppConfig, true>);
 
+  // Behind an ingress, req.ip must come from X-Forwarded-For; otherwise the rate
+  // limiter counts all clients as one.
+  app.set('trust proxy', configService.get('trustProxyHops', { infer: true }));
+
   const bodyLimit = configService.get('security', { infer: true }).bodyLimit;
   app.use(express.json({ limit: bodyLimit }));
   app.use(express.urlencoded({ extended: true, limit: bodyLimit }));

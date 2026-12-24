@@ -1,0 +1,68 @@
+image:
+  repository: ghcr.io/ravanismayilov/bookify-platform-api
+  # Set to a published tag such as sha-<commit>; avoid "latest" outside local clusters.
+  tag: latest
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Secret with DATABASE_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET,
+# PAYMENTS_WEBHOOK_SECRET, REDIS_PASSWORD and, when postgresql.enabled is true,
+# POSTGRES_PASSWORD. The chart never creates it, so secrets stay out of values.
+existingSecret: bookify-secrets
+
+# Non-secret settings; see .env.example for the full list.
+config:
+  LOG_LEVEL: info
+  API_PREFIX: api/v1
+  CORS_ORIGINS: ""
+  TRUST_PROXY_HOPS: "1"
+  REDIS_PORT: "6379"
+
+api:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { memory: 512Mi }
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+
+worker:
+  replicas: 1
+  resources:
+    requests: { cpu: 50m, memory: 160Mi }
+    limits: { memory: 384Mi }
+
+ingress:
+  enabled: true
+  className: ""
+  annotations: {}
+  host: bookify.localhost
+  # TLS Secret name; leave empty for plain HTTP.
+  tlsSecret: ""
+
+# Single-instance databases for local and test clusters.
+# In production, disable them and point the Secret and externalRedisHost at managed services.
+postgresql:
+  enabled: true
+  image: postgres:16-alpine
+  storage: 2Gi
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }
+redis:
+  enabled: true
+  image: redis:7-alpine
+  storage: 1Gi
+  resources:
+    requests: { cpu: 50m, memory: 32Mi }
+    limits: { memory: 256Mi }
+externalRedisHost: ""
+
+# Read-only access for first-line diagnostics: workloads, events and logs, but no Secrets.
+supportRole:
+  enabled: true
+  # Users or groups to bind, e.g. [{ kind: Group, name: devops-support }]
+  subjects: []
