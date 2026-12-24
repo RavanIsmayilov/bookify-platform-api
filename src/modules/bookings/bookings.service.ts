@@ -18,6 +18,7 @@ import { generateBookingNumber } from '../../common/utils/token.util';
 import { normalizeEmail, normalizePhone } from '../../common/utils/normalize.util';
 import { RedisService } from '../../infrastructure/cache/redis.service';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { lockStaffCalendar } from '../../infrastructure/database/staff-lock';
 import { AuditLogService } from '../audit-logs/audit-log.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
@@ -414,6 +415,7 @@ export class BookingsService {
     await this.assertNoConflict(staffId, timing.blockedFrom, timing.blockedUntil, booking.id);
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      await lockStaffCalendar(tx, staffId);
       const result = await tx.booking.updateMany({
         where: { id: booking.id, version: booking.version },
         data: {
@@ -536,6 +538,7 @@ export class BookingsService {
       attempt += 1;
       try {
         return await this.prisma.$transaction(async (tx) => {
+          await lockStaffCalendar(tx, input.staffId);
           const booking = await tx.booking.create({
             data: {
               organizationId: input.organizationId,
