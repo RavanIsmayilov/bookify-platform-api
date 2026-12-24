@@ -49,7 +49,9 @@ export class ServicesController {
 
   @Roles(Role.OWNER, Role.ADMIN)
   @Patch(':id')
-  @ApiOperation({ summary: 'Update a service (use isActive:false to deactivate instead of deleting)' })
+  @ApiOperation({
+    summary: 'Update a service (use isActive:false to deactivate instead of deleting)',
+  })
   async update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,

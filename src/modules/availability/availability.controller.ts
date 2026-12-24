@@ -15,7 +15,10 @@ export class AvailabilityController {
 
   @Get()
   @ApiOperation({ summary: 'Compute bookable slots grouped by date and staff member' })
-  async getAvailability(@CurrentUser() user: AuthenticatedUser, @Query() query: AvailabilityQueryDto) {
+  async getAvailability(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: AvailabilityQueryDto,
+  ) {
     return this.availabilityService.getAvailability(user.organizationId, query);
   }
 }

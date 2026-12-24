@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 import { AUDIT_ACTIONS } from '../../common/constants';
-import { AppException, ConflictAppException, NotFoundAppException } from '../../common/errors/app.exception';
+import {
+  AppException,
+  ConflictAppException,
+  NotFoundAppException,
+} from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes.enum';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { toPaginatedResponse } from '../../common/utils/pagination.util';
@@ -14,7 +18,9 @@ import { UpdateStaffDto } from './dto/update-staff.dto';
 
 const staffInclude = {
   branchAssignments: { select: { branchId: true } },
-  serviceAssignments: { select: { serviceId: true, priceOverride: true, durationOverrideMinutes: true } },
+  serviceAssignments: {
+    select: { serviceId: true, priceOverride: true, durationOverrideMinutes: true },
+  },
   user: { select: { firstName: true, lastName: true, email: true, isActive: true } },
 } satisfies Prisma.StaffProfileInclude;
 
@@ -25,7 +31,10 @@ export class StaffService {
     private readonly auditLogService: AuditLogService,
   ) {}
 
-  async list(organizationId: string, query: PaginationQueryDto & { branchId?: string; serviceId?: string }) {
+  async list(
+    organizationId: string,
+    query: PaginationQueryDto & { branchId?: string; serviceId?: string },
+  ) {
     const where: Prisma.StaffProfileWhereInput = {
       organizationId,
       ...(query.branchId ? { branchAssignments: { some: { branchId: query.branchId } } } : {}),
@@ -61,16 +70,27 @@ export class StaffService {
   async create(organizationId: string, actorId: string, dto: CreateStaffDto) {
     const user = await this.prisma.user.findFirst({ where: { id: dto.userId, organizationId } });
     if (!user) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, 'userId does not belong to this organization');
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        'userId does not belong to this organization',
+      );
     }
 
-    const existingProfile = await this.prisma.staffProfile.findUnique({ where: { userId: dto.userId } });
+    const existingProfile = await this.prisma.staffProfile.findUnique({
+      where: { userId: dto.userId },
+    });
     if (existingProfile) {
-      throw new ConflictAppException('This user already has a staff profile', ErrorCode.DUPLICATE_RESOURCE);
+      throw new ConflictAppException(
+        'This user already has a staff profile',
+        ErrorCode.DUPLICATE_RESOURCE,
+      );
     }
 
     await this.assertBranchesBelongToOrg(organizationId, dto.branchIds);
-    await this.assertServicesBelongToOrg(organizationId, dto.services?.map((s) => s.serviceId));
+    await this.assertServicesBelongToOrg(
+      organizationId,
+      dto.services?.map((s) => s.serviceId),
+    );
 
     const staff = await this.prisma.staffProfile.create({
       data: {
@@ -110,7 +130,10 @@ export class StaffService {
   async update(organizationId: string, actorId: string, id: string, dto: UpdateStaffDto) {
     const previous = await this.findOne(organizationId, id);
     await this.assertBranchesBelongToOrg(organizationId, dto.branchIds);
-    await this.assertServicesBelongToOrg(organizationId, dto.services?.map((s) => s.serviceId));
+    await this.assertServicesBelongToOrg(
+      organizationId,
+      dto.services?.map((s) => s.serviceId),
+    );
 
     const updated = await this.prisma.$transaction(async (tx) => {
       if (dto.branchIds) {
@@ -156,19 +179,35 @@ export class StaffService {
     return updated;
   }
 
-  private async assertBranchesBelongToOrg(organizationId: string, branchIds?: string[]): Promise<void> {
+  private async assertBranchesBelongToOrg(
+    organizationId: string,
+    branchIds?: string[],
+  ): Promise<void> {
     if (!branchIds || branchIds.length === 0) return;
-    const count = await this.prisma.branch.count({ where: { id: { in: branchIds }, organizationId } });
+    const count = await this.prisma.branch.count({
+      where: { id: { in: branchIds }, organizationId },
+    });
     if (count !== branchIds.length) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, 'One or more branchIds do not belong to this organization');
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        'One or more branchIds do not belong to this organization',
+      );
     }
   }
 
-  private async assertServicesBelongToOrg(organizationId: string, serviceIds?: string[]): Promise<void> {
+  private async assertServicesBelongToOrg(
+    organizationId: string,
+    serviceIds?: string[],
+  ): Promise<void> {
     if (!serviceIds || serviceIds.length === 0) return;
-    const count = await this.prisma.service.count({ where: { id: { in: serviceIds }, organizationId } });
+    const count = await this.prisma.service.count({
+      where: { id: { in: serviceIds }, organizationId },
+    });
     if (count !== serviceIds.length) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, 'One or more serviceIds do not belong to this organization');
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        'One or more serviceIds do not belong to this organization',
+      );
     }
   }
 }

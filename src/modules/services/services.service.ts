@@ -19,7 +19,10 @@ export class ServicesService {
     private readonly auditLogService: AuditLogService,
   ) {}
 
-  async list(organizationId: string, query: PaginationQueryDto & { branchId?: string; isActive?: boolean }) {
+  async list(
+    organizationId: string,
+    query: PaginationQueryDto & { branchId?: string; isActive?: boolean },
+  ) {
     const where: Prisma.ServiceWhereInput = {
       organizationId,
       isActive: query.isActive,
@@ -128,11 +131,19 @@ export class ServicesService {
     return updated;
   }
 
-  private async assertBranchesBelongToOrg(organizationId: string, branchIds?: string[]): Promise<void> {
+  private async assertBranchesBelongToOrg(
+    organizationId: string,
+    branchIds?: string[],
+  ): Promise<void> {
     if (!branchIds || branchIds.length === 0) return;
-    const count = await this.prisma.branch.count({ where: { id: { in: branchIds }, organizationId } });
+    const count = await this.prisma.branch.count({
+      where: { id: { in: branchIds }, organizationId },
+    });
     if (count !== branchIds.length) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, 'One or more branchIds do not belong to this organization');
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        'One or more branchIds do not belong to this organization',
+      );
     }
   }
 }

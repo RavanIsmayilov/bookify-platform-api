@@ -151,7 +151,9 @@ export class BookingsService {
       if (existing) return existing;
     }
 
-    const hold = await this.prisma.bookingHold.findFirst({ where: { token: dto.holdToken, organizationId } });
+    const hold = await this.prisma.bookingHold.findFirst({
+      where: { token: dto.holdToken, organizationId },
+    });
     if (!hold) {
       throw new NotFoundAppException('BookingHold', dto.holdToken);
     }
@@ -184,7 +186,8 @@ export class BookingsService {
     const timing = {
       startAt: hold.startAt,
       serviceEndAt: new Date(
-        hold.startAt.getTime() + (staffAssignment?.durationOverrideMinutes ?? service.durationMinutes) * 60_000,
+        hold.startAt.getTime() +
+          (staffAssignment?.durationOverrideMinutes ?? service.durationMinutes) * 60_000,
       ),
       blockedFrom: hold.blockedFrom,
       blockedUntil: hold.blockedUntil,
@@ -230,40 +233,100 @@ export class BookingsService {
     return booking;
   }
 
-  async confirm(organizationId: string, actorId: string | undefined, id: string): Promise<BookingWithRelations> {
-    return this.transition(organizationId, actorId, id, BookingStatus.CONFIRMED, AUDIT_ACTIONS.BOOKING_CONFIRMED, () => ({
-      confirmedAt: new Date(),
-    }));
+  async confirm(
+    organizationId: string,
+    actorId: string | undefined,
+    id: string,
+  ): Promise<BookingWithRelations> {
+    return this.transition(
+      organizationId,
+      actorId,
+      id,
+      BookingStatus.CONFIRMED,
+      AUDIT_ACTIONS.BOOKING_CONFIRMED,
+      () => ({
+        confirmedAt: new Date(),
+      }),
+    );
   }
 
-  async checkIn(organizationId: string, actorId: string, id: string): Promise<BookingWithRelations> {
-    return this.transition(organizationId, actorId, id, BookingStatus.CHECKED_IN, AUDIT_ACTIONS.BOOKING_CHECKED_IN, () => ({
-      checkedInAt: new Date(),
-    }));
+  async checkIn(
+    organizationId: string,
+    actorId: string,
+    id: string,
+  ): Promise<BookingWithRelations> {
+    return this.transition(
+      organizationId,
+      actorId,
+      id,
+      BookingStatus.CHECKED_IN,
+      AUDIT_ACTIONS.BOOKING_CHECKED_IN,
+      () => ({
+        checkedInAt: new Date(),
+      }),
+    );
   }
 
   async start(organizationId: string, actorId: string, id: string): Promise<BookingWithRelations> {
-    return this.transition(organizationId, actorId, id, BookingStatus.IN_PROGRESS, AUDIT_ACTIONS.BOOKING_STARTED, () => ({}));
+    return this.transition(
+      organizationId,
+      actorId,
+      id,
+      BookingStatus.IN_PROGRESS,
+      AUDIT_ACTIONS.BOOKING_STARTED,
+      () => ({}),
+    );
   }
 
-  async complete(organizationId: string, actorId: string, id: string): Promise<BookingWithRelations> {
-    return this.transition(organizationId, actorId, id, BookingStatus.COMPLETED, AUDIT_ACTIONS.BOOKING_COMPLETED, () => ({
-      completedAt: new Date(),
-    }));
+  async complete(
+    organizationId: string,
+    actorId: string,
+    id: string,
+  ): Promise<BookingWithRelations> {
+    return this.transition(
+      organizationId,
+      actorId,
+      id,
+      BookingStatus.COMPLETED,
+      AUDIT_ACTIONS.BOOKING_COMPLETED,
+      () => ({
+        completedAt: new Date(),
+      }),
+    );
   }
 
-  async markNoShow(organizationId: string, actorId: string, id: string): Promise<BookingWithRelations> {
-    return this.transition(organizationId, actorId, id, BookingStatus.NO_SHOW, AUDIT_ACTIONS.BOOKING_NO_SHOW, () => ({
-      noShowAt: new Date(),
-    }));
+  async markNoShow(
+    organizationId: string,
+    actorId: string,
+    id: string,
+  ): Promise<BookingWithRelations> {
+    return this.transition(
+      organizationId,
+      actorId,
+      id,
+      BookingStatus.NO_SHOW,
+      AUDIT_ACTIONS.BOOKING_NO_SHOW,
+      () => ({
+        noShowAt: new Date(),
+      }),
+    );
   }
 
-  async cancel(organizationId: string, actorId: string, id: string, dto: CancelBookingDto): Promise<BookingWithRelations> {
+  async cancel(
+    organizationId: string,
+    actorId: string,
+    id: string,
+    dto: CancelBookingDto,
+  ): Promise<BookingWithRelations> {
     const booking = await this.findOne(organizationId, id);
     assertTransitionAllowed(booking.status, BookingStatus.CANCELLED);
 
-    const cancellationDeadlineHours = this.configService.get('booking', { infer: true }).cancellationDeadlineHours;
-    const deadline = DateTime.fromJSDate(booking.startAt).minus({ hours: cancellationDeadlineHours });
+    const cancellationDeadlineHours = this.configService.get('booking', {
+      infer: true,
+    }).cancellationDeadlineHours;
+    const deadline = DateTime.fromJSDate(booking.startAt).minus({
+      hours: cancellationDeadlineHours,
+    });
     if (DateTime.now() > deadline && booking.source !== BookingSource.ADMIN) {
       throw new AppException(
         ErrorCode.CANCELLATION_WINDOW_PASSED,
@@ -501,7 +564,12 @@ export class BookingsService {
           });
 
           await tx.bookingHistory.create({
-            data: { bookingId: booking.id, fromStatus: null, toStatus: booking.status, actorId: input.createdById },
+            data: {
+              bookingId: booking.id,
+              fromStatus: null,
+              toStatus: booking.status,
+              actorId: input.createdById,
+            },
           });
 
           return booking;
@@ -517,7 +585,8 @@ export class BookingsService {
         }
         if (
           (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') ||
-          (error instanceof Prisma.PrismaClientUnknownRequestError && /exclusion constraint/i.test(error.message))
+          (error instanceof Prisma.PrismaClientUnknownRequestError &&
+            /exclusion constraint/i.test(error.message))
         ) {
           throw new SlotUnavailableException();
         }
@@ -607,10 +676,14 @@ export class BookingsService {
     const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId } });
     if (!branch || !branch.isActive) throw new NotFoundAppException('Branch', branchId);
 
-    const service = await this.prisma.service.findFirst({ where: { id: serviceId, organizationId } });
+    const service = await this.prisma.service.findFirst({
+      where: { id: serviceId, organizationId },
+    });
     if (!service || !service.isActive) throw new NotFoundAppException('Service', serviceId);
 
-    const customer = await this.prisma.customer.findFirst({ where: { id: customerId, organizationId } });
+    const customer = await this.prisma.customer.findFirst({
+      where: { id: customerId, organizationId },
+    });
     if (!customer) throw new NotFoundAppException('Customer', customerId);
 
     const staff = await this.prisma.staffProfile.findFirst({
@@ -633,7 +706,9 @@ export class BookingsService {
 
   private async resolveCustomer(organizationId: string, dto: CreateBookingFromHoldDto) {
     if (dto.customerId) {
-      const customer = await this.prisma.customer.findFirst({ where: { id: dto.customerId, organizationId } });
+      const customer = await this.prisma.customer.findFirst({
+        where: { id: dto.customerId, organizationId },
+      });
       if (!customer) throw new NotFoundAppException('Customer', dto.customerId);
       return customer;
     }

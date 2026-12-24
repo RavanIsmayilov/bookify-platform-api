@@ -34,7 +34,11 @@ export interface PaymentProviderPort {
   createIntent(input: CreateIntentInput): Promise<PaymentProviderResult>;
   simulateSuccess(providerReference: string): Promise<WebhookEnvelope>;
   simulateFailure(providerReference: string): Promise<WebhookEnvelope>;
-  refund(providerReference: string, amount: Prisma.Decimal, currency: string): Promise<RefundResult>;
+  refund(
+    providerReference: string,
+    amount: Prisma.Decimal,
+    currency: string,
+  ): Promise<RefundResult>;
   verifyWebhookSignature(rawPayload: string, signature: string): boolean;
 }
 

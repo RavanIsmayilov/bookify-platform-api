@@ -33,7 +33,9 @@ export class BookingsController {
 
   @Roles(Role.OWNER, Role.ADMIN, Role.MANAGER, Role.STAFF)
   @Post()
-  @ApiOperation({ summary: 'Create a booking directly (staff/admin booking on behalf of a customer)' })
+  @ApiOperation({
+    summary: 'Create a booking directly (staff/admin booking on behalf of a customer)',
+  })
   async create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateBookingDto,

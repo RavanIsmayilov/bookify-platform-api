@@ -51,14 +51,22 @@ export class SchedulesController {
   }
 
   @Get('schedules/exceptions')
-  @ApiOperation({ summary: 'List schedule exceptions (days off, breaks, vacations, closures, holidays)' })
-  async listExceptions(@CurrentUser() user: AuthenticatedUser, @Query() query: ScheduleFilterQueryDto) {
+  @ApiOperation({
+    summary: 'List schedule exceptions (days off, breaks, vacations, closures, holidays)',
+  })
+  async listExceptions(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ScheduleFilterQueryDto,
+  ) {
     return this.scheduleExceptionsService.list(user.organizationId, query.staffId, query.branchId);
   }
 
   @Post('schedules/exceptions')
   @ApiOperation({ summary: 'Create a schedule exception' })
-  async createException(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateScheduleExceptionDto) {
+  async createException(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateScheduleExceptionDto,
+  ) {
     return this.scheduleExceptionsService.create(user.organizationId, user.id, dto);
   }
 

@@ -24,8 +24,13 @@ export class AvailabilityService {
     private readonly configService: ConfigService<AppConfig, true>,
   ) {}
 
-  async getAvailability(organizationId: string, query: AvailabilityQueryDto): Promise<AvailabilityDateGroup[]> {
-    const branch = await this.prisma.branch.findFirst({ where: { id: query.branchId, organizationId } });
+  async getAvailability(
+    organizationId: string,
+    query: AvailabilityQueryDto,
+  ): Promise<AvailabilityDateGroup[]> {
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: query.branchId, organizationId },
+    });
     if (!branch || !branch.isActive) {
       throw new NotFoundAppException('Branch', query.branchId);
     }
@@ -38,7 +43,10 @@ export class AvailabilityService {
       throw new NotFoundAppException('Service', query.serviceId);
     }
     if (service.branchAssignments.length === 0) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, 'This service is not offered at the selected branch');
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        'This service is not offered at the selected branch',
+      );
     }
 
     const responseTimezone = query.timezone ?? branch.timezone;
@@ -78,8 +86,14 @@ export class AvailabilityService {
     });
 
     const staffIds = staffCandidates.map((staff) => staff.staffId);
-    const rangeStartUtc = DateTime.fromISO(query.dateFrom, { zone: responseTimezone }).startOf('day').toUTC().toJSDate();
-    const rangeEndUtc = DateTime.fromISO(query.dateTo, { zone: responseTimezone }).endOf('day').toUTC().toJSDate();
+    const rangeStartUtc = DateTime.fromISO(query.dateFrom, { zone: responseTimezone })
+      .startOf('day')
+      .toUTC()
+      .toJSDate();
+    const rangeEndUtc = DateTime.fromISO(query.dateTo, { zone: responseTimezone })
+      .endOf('day')
+      .toUTC()
+      .toJSDate();
 
     const [weeklySchedules, exceptions, bookings, holds] = await Promise.all([
       this.prisma.weeklySchedule.findMany({

@@ -6,7 +6,11 @@ import { Queue } from 'bullmq';
 
 import { AppConfig } from '../../config/configuration';
 import { AUDIT_ACTIONS, CACHE_PREFIX, JOB_NAMES, QUEUE_NAMES } from '../../common/constants';
-import { AppException, NotFoundAppException, SlotUnavailableException } from '../../common/errors/app.exception';
+import {
+  AppException,
+  NotFoundAppException,
+  SlotUnavailableException,
+} from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes.enum';
 import { generateHoldToken } from '../../common/utils/token.util';
 import { RedisService } from '../../infrastructure/cache/redis.service';
@@ -136,17 +140,27 @@ export class HoldsService {
       return;
     }
 
-    await this.prisma.bookingHold.update({ where: { id: holdId }, data: { status: HoldStatus.EXPIRED } });
+    await this.prisma.bookingHold.update({
+      where: { id: holdId },
+      data: { status: HoldStatus.EXPIRED },
+    });
     await this.invalidateAvailabilityCache(hold.organizationId);
   }
 
-  private async assertBookable(organizationId: string, branchId: string, serviceId: string, staffId: string) {
+  private async assertBookable(
+    organizationId: string,
+    branchId: string,
+    serviceId: string,
+    staffId: string,
+  ) {
     const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId } });
     if (!branch || !branch.isActive) {
       throw new NotFoundAppException('Branch', branchId);
     }
 
-    const service = await this.prisma.service.findFirst({ where: { id: serviceId, organizationId } });
+    const service = await this.prisma.service.findFirst({
+      where: { id: serviceId, organizationId },
+    });
     if (!service || !service.isActive) {
       throw new NotFoundAppException('Service', serviceId);
     }
@@ -169,7 +183,11 @@ export class HoldsService {
     return { branch, service, staffAssignment: staff.serviceAssignments[0] };
   }
 
-  private async assertNoConflict(staffId: string, blockedFrom: Date, blockedUntil: Date): Promise<void> {
+  private async assertNoConflict(
+    staffId: string,
+    blockedFrom: Date,
+    blockedUntil: Date,
+  ): Promise<void> {
     const [conflictingHold, conflictingBooking] = await Promise.all([
       this.prisma.bookingHold.findFirst({
         where: {

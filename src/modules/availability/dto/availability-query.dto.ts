@@ -23,7 +23,9 @@ export class AvailabilityQueryDto {
   @IsDateString()
   dateTo: string;
 
-  @ApiPropertyOptional({ description: 'IANA timezone for grouping dates; defaults to the branch timezone' })
+  @ApiPropertyOptional({
+    description: 'IANA timezone for grouping dates; defaults to the branch timezone',
+  })
   @IsOptional()
   @IsString()
   timezone?: string;

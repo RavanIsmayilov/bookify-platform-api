@@ -8,7 +8,11 @@ import { DateTime } from 'luxon';
 
 import { AppConfig } from '../../config/configuration';
 import { AUDIT_ACTIONS } from '../../common/constants';
-import { AppException, ConflictAppException, NotFoundAppException } from '../../common/errors/app.exception';
+import {
+  AppException,
+  ConflictAppException,
+  NotFoundAppException,
+} from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes.enum';
 import { isValidIanaTimezone } from '../../common/utils/timezone.util';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
@@ -36,12 +40,18 @@ export class AuthService {
 
   async registerOrganization(dto: RegisterOrganizationDto) {
     if (!isValidIanaTimezone(dto.timezone)) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, `"${dto.timezone}" is not a valid IANA timezone`);
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        `"${dto.timezone}" is not a valid IANA timezone`,
+      );
     }
 
     const existingSlug = await this.prisma.organization.findUnique({ where: { slug: dto.slug } });
     if (existingSlug) {
-      throw new ConflictAppException('An organization with this slug already exists', ErrorCode.DUPLICATE_RESOURCE);
+      throw new ConflictAppException(
+        'An organization with this slug already exists',
+        ErrorCode.DUPLICATE_RESOURCE,
+      );
     }
 
     const passwordHash = await this.passwordService.hash(dto.ownerPassword);
@@ -80,7 +90,12 @@ export class AuthService {
       newValues: { email: owner.email, role: owner.role },
     });
 
-    const tokens = await this.issueTokenPair(owner.id, owner.organizationId, owner.email, owner.role);
+    const tokens = await this.issueTokenPair(
+      owner.id,
+      owner.organizationId,
+      owner.email,
+      owner.role,
+    );
     return { organization, user: this.toPublicUser(owner), tokens };
   }
 
@@ -113,17 +128,24 @@ export class AuthService {
     return { user: this.toPublicUser(user), tokens };
   }
 
-  async refresh(rawRefreshToken: string, context: { ipAddress?: string; userAgent?: string }): Promise<TokenPair> {
+  async refresh(
+    rawRefreshToken: string,
+    context: { ipAddress?: string; userAgent?: string },
+  ): Promise<TokenPair> {
     const jwtConfig = this.configService.get('jwt', { infer: true });
 
     let decoded: { sub: string; tokenId: string; familyId: string };
     try {
-      decoded = await this.jwtService.verifyAsync(rawRefreshToken, { secret: jwtConfig.refreshSecret });
+      decoded = await this.jwtService.verifyAsync(rawRefreshToken, {
+        secret: jwtConfig.refreshSecret,
+      });
     } catch {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
 
-    const storedToken = await this.prisma.refreshToken.findUnique({ where: { id: decoded.tokenId } });
+    const storedToken = await this.prisma.refreshToken.findUnique({
+      where: { id: decoded.tokenId },
+    });
 
     if (!storedToken || storedToken.familyId !== decoded.familyId) {
       throw new UnauthorizedException('Invalid refresh token');
@@ -224,7 +246,9 @@ export class AuthService {
       { secret: jwtConfig.refreshSecret, expiresIn: jwtConfig.refreshTtl },
     );
 
-    const expiresAt = DateTime.now().plus(this.parseDurationToMillis(jwtConfig.refreshTtl)).toJSDate();
+    const expiresAt = DateTime.now()
+      .plus(this.parseDurationToMillis(jwtConfig.refreshTtl))
+      .toJSDate();
 
     await this.prisma.refreshToken.create({
       data: {
@@ -261,7 +285,14 @@ export class AuthService {
     return { seconds: this.ttlToSeconds(ttl) };
   }
 
-  private toPublicUser(user: { id: string; organizationId: string; email: string; firstName: string; lastName: string; role: Role }) {
+  private toPublicUser(user: {
+    id: string;
+    organizationId: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: Role;
+  }) {
     return {
       id: user.id,
       organizationId: user.organizationId,

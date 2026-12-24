@@ -45,13 +45,19 @@ export class ReportsController {
 
   @Get('bookings-by-status')
   @ApiOperation({ summary: 'Booking counts grouped by status' })
-  async bookingsByStatus(@CurrentUser() user: AuthenticatedUser, @Query() range: DateRangeQueryDto) {
+  async bookingsByStatus(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() range: DateRangeQueryDto,
+  ) {
     return this.reportsService.bookingsByStatus(user.organizationId, range);
   }
 
   @Get('bookings-by-branch')
   @ApiOperation({ summary: 'Booking counts grouped by branch' })
-  async bookingsByBranch(@CurrentUser() user: AuthenticatedUser, @Query() range: DateRangeQueryDto) {
+  async bookingsByBranch(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() range: DateRangeQueryDto,
+  ) {
     return this.reportsService.bookingsByBranch(user.organizationId, range);
   }
 
@@ -63,25 +69,39 @@ export class ReportsController {
 
   @Get('bookings-by-service')
   @ApiOperation({ summary: 'Booking counts grouped by service' })
-  async bookingsByService(@CurrentUser() user: AuthenticatedUser, @Query() range: DateRangeQueryDto) {
+  async bookingsByService(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() range: DateRangeQueryDto,
+  ) {
     return this.reportsService.bookingsByService(user.organizationId, range);
   }
 
   @Get('service-popularity')
   @ApiOperation({ summary: 'Service popularity ranking' })
-  async servicePopularity(@CurrentUser() user: AuthenticatedUser, @Query() range: DateRangeQueryDto) {
+  async servicePopularity(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() range: DateRangeQueryDto,
+  ) {
     return this.reportsService.servicePopularity(user.organizationId, range);
   }
 
   @Get('trends')
   @ApiOperation({ summary: 'Timezone-aware booking trends (day/week/month buckets)' })
   async trends(@CurrentUser() user: AuthenticatedUser, @Query() query: TrendsQueryDto) {
-    return this.reportsService.trends(user.organizationId, query, query.granularity, query.timezone ?? 'UTC');
+    return this.reportsService.trends(
+      user.organizationId,
+      query,
+      query.granularity,
+      query.timezone ?? 'UTC',
+    );
   }
 
   @Get('cancellation-rate')
   @ApiOperation({ summary: 'Cancellation rate over a date range' })
-  async cancellationRate(@CurrentUser() user: AuthenticatedUser, @Query() range: DateRangeQueryDto) {
+  async cancellationRate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() range: DateRangeQueryDto,
+  ) {
     return this.reportsService.cancellationRate(user.organizationId, range);
   }
 
@@ -93,7 +113,10 @@ export class ReportsController {
 
   @Get('staff-utilization')
   @ApiOperation({ summary: 'Staff utilization (booking count and revenue) over a date range' })
-  async staffUtilization(@CurrentUser() user: AuthenticatedUser, @Query() range: DateRangeQueryDto) {
+  async staffUtilization(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() range: DateRangeQueryDto,
+  ) {
     return this.reportsService.staffUtilization(user.organizationId, range);
   }
 
@@ -111,7 +134,10 @@ export class ReportsController {
 
   @Get('payment-status-summary')
   @ApiOperation({ summary: 'Payment counts and totals grouped by status' })
-  async paymentStatusSummary(@CurrentUser() user: AuthenticatedUser, @Query() range: DateRangeQueryDto) {
+  async paymentStatusSummary(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() range: DateRangeQueryDto,
+  ) {
     return this.reportsService.paymentStatusSummary(user.organizationId, range);
   }
 

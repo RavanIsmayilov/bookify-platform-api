@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 import { AUDIT_ACTIONS } from '../../common/constants';
-import { AppException, ConflictAppException, NotFoundAppException } from '../../common/errors/app.exception';
+import {
+  AppException,
+  ConflictAppException,
+  NotFoundAppException,
+} from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes.enum';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { isValidIanaTimezone } from '../../common/utils/timezone.util';
@@ -62,7 +66,10 @@ export class BranchesService {
       where: { organizationId_code: { organizationId, code: dto.code.toUpperCase() } },
     });
     if (existing) {
-      throw new ConflictAppException('A branch with this code already exists', ErrorCode.DUPLICATE_RESOURCE);
+      throw new ConflictAppException(
+        'A branch with this code already exists',
+        ErrorCode.DUPLICATE_RESOURCE,
+      );
     }
 
     const branch = await this.prisma.branch.create({
@@ -93,7 +100,10 @@ export class BranchesService {
         where: { organizationId_code: { organizationId, code: dto.code.toUpperCase() } },
       });
       if (existing) {
-        throw new ConflictAppException('A branch with this code already exists', ErrorCode.DUPLICATE_RESOURCE);
+        throw new ConflictAppException(
+          'A branch with this code already exists',
+          ErrorCode.DUPLICATE_RESOURCE,
+        );
       }
     }
 
@@ -118,7 +128,10 @@ export class BranchesService {
 
   private assertValidTimezone(timezone: string): void {
     if (!isValidIanaTimezone(timezone)) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, `"${timezone}" is not a valid IANA timezone`);
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        `"${timezone}" is not a valid IANA timezone`,
+      );
     }
   }
 }

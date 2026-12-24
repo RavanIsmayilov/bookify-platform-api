@@ -41,20 +41,30 @@ export class ScheduleExceptionsService {
     }
 
     if (STAFF_SCOPED_TYPES.includes(dto.type) && !dto.staffId) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, `staffId is required for exception type ${dto.type}`);
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        `staffId is required for exception type ${dto.type}`,
+      );
     }
 
     if (BRANCH_SCOPED_TYPES.includes(dto.type) && !dto.branchId) {
-      throw new AppException(ErrorCode.VALIDATION_FAILED, `branchId is required for exception type ${dto.type}`);
+      throw new AppException(
+        ErrorCode.VALIDATION_FAILED,
+        `branchId is required for exception type ${dto.type}`,
+      );
     }
 
     if (dto.staffId) {
-      const staff = await this.prisma.staffProfile.findFirst({ where: { id: dto.staffId, organizationId } });
+      const staff = await this.prisma.staffProfile.findFirst({
+        where: { id: dto.staffId, organizationId },
+      });
       if (!staff) throw new NotFoundAppException('StaffProfile', dto.staffId);
     }
 
     if (dto.branchId) {
-      const branch = await this.prisma.branch.findFirst({ where: { id: dto.branchId, organizationId } });
+      const branch = await this.prisma.branch.findFirst({
+        where: { id: dto.branchId, organizationId },
+      });
       if (!branch) throw new NotFoundAppException('Branch', dto.branchId);
     }
 
@@ -83,7 +93,9 @@ export class ScheduleExceptionsService {
   }
 
   async remove(organizationId: string, actorId: string, id: string): Promise<void> {
-    const exception = await this.prisma.scheduleException.findFirst({ where: { id, organizationId } });
+    const exception = await this.prisma.scheduleException.findFirst({
+      where: { id, organizationId },
+    });
     if (!exception) {
       throw new NotFoundAppException('ScheduleException', id);
     }

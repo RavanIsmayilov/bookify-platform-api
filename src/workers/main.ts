@@ -9,7 +9,9 @@ async function bootstrap(): Promise<void> {
   app.useLogger(logger);
   app.enableShutdownHooks();
 
-  logger.log('Bookify worker process started: processing hold-expiry, notifications, and reminder queues');
+  logger.log(
+    'Bookify worker process started: processing hold-expiry, notifications, and reminder queues',
+  );
 
   process.on('SIGTERM', () => {
     logger.log('SIGTERM received, shutting down worker gracefully');

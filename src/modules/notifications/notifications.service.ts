@@ -1,7 +1,13 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Booking, BookingStatus, NotificationChannel, NotificationType, Payment } from '@prisma/client';
+import {
+  Booking,
+  BookingStatus,
+  NotificationChannel,
+  NotificationType,
+  Payment,
+} from '@prisma/client';
 import { Queue } from 'bullmq';
 
 import { AppConfig } from '../../config/configuration';
@@ -28,8 +34,16 @@ export class NotificationsService {
     @InjectQueue(QUEUE_NAMES.REMINDERS) private readonly remindersQueue: Queue,
   ) {}
 
-  async listForUser(organizationId: string, userId: string, query: PaginationQueryDto & { unreadOnly?: boolean }) {
-    const where = { organizationId, recipientUserId: userId, isRead: query.unreadOnly ? false : undefined };
+  async listForUser(
+    organizationId: string,
+    userId: string,
+    query: PaginationQueryDto & { unreadOnly?: boolean },
+  ) {
+    const where = {
+      organizationId,
+      recipientUserId: userId,
+      isRead: query.unreadOnly ? false : undefined,
+    };
 
     const [items, totalItems] = await this.prisma.$transaction([
       this.prisma.notification.findMany({
@@ -141,7 +155,9 @@ export class NotificationsService {
   async cancelReminders(bookingId: string): Promise<void> {
     const offsets = this.configService.get('reminders', { infer: true }).offsetsMinutes;
     await Promise.all(
-      offsets.map((offsetMinutes) => this.remindersQueue.remove(this.reminderJobId(bookingId, offsetMinutes))),
+      offsets.map((offsetMinutes) =>
+        this.remindersQueue.remove(this.reminderJobId(bookingId, offsetMinutes)),
+      ),
     );
   }
 
@@ -151,7 +167,11 @@ export class NotificationsService {
       include: { customer: true, service: true, staff: true, branch: true },
     });
 
-    const terminalStatuses: BookingStatus[] = [BookingStatus.CANCELLED, BookingStatus.COMPLETED, BookingStatus.NO_SHOW];
+    const terminalStatuses: BookingStatus[] = [
+      BookingStatus.CANCELLED,
+      BookingStatus.COMPLETED,
+      BookingStatus.NO_SHOW,
+    ];
     if (!booking || terminalStatuses.includes(booking.status)) {
       return;
     }
@@ -198,7 +218,8 @@ export class NotificationsService {
       JOB_NAMES.SEND_NOTIFICATION,
       {
         notificationId: notification.id,
-        recipient: channel === NotificationChannel.EMAIL ? booking.customer.email : booking.customer.phone,
+        recipient:
+          channel === NotificationChannel.EMAIL ? booking.customer.email : booking.customer.phone,
       },
       {
         jobId: `notification:${notification.id}`,
