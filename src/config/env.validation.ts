@@ -7,6 +7,8 @@ enum NodeEnv {
   Test = 'test',
 }
 
+// Keep explicit types: decorator metadata (and so string-to-number conversion of
+// env values) is not emitted correctly for types inferred from the default value.
 class EnvironmentVariables {
   @IsEnum(NodeEnv)
   NODE_ENV: NodeEnv = NodeEnv.Development;
@@ -14,22 +16,22 @@ class EnvironmentVariables {
   @IsInt()
   @Min(1)
   @Max(65535)
-  PORT = 3000;
+  PORT: number = 3000;
 
   @IsString()
-  API_PREFIX = 'api/v1';
+  API_PREFIX: string = 'api/v1';
 
   @IsString()
-  CORS_ORIGINS = '';
+  CORS_ORIGINS: string = '';
 
   @IsString()
   DATABASE_URL: string;
 
   @IsString()
-  REDIS_HOST = 'localhost';
+  REDIS_HOST: string = 'localhost';
 
   @IsInt()
-  REDIS_PORT = 6379;
+  REDIS_PORT: number = 6379;
 
   @IsOptional()
   @IsString()
@@ -39,61 +41,61 @@ class EnvironmentVariables {
   JWT_ACCESS_SECRET: string;
 
   @IsString()
-  JWT_ACCESS_TTL = '15m';
+  JWT_ACCESS_TTL: string = '15m';
 
   @IsString()
   JWT_REFRESH_SECRET: string;
 
   @IsString()
-  JWT_REFRESH_TTL = '30d';
+  JWT_REFRESH_TTL: string = '30d';
 
   @IsInt()
-  BCRYPT_SALT_ROUNDS = 12;
+  BCRYPT_SALT_ROUNDS: number = 12;
 
   @IsInt()
-  AUTH_RATE_LIMIT_TTL = 60;
+  AUTH_RATE_LIMIT_TTL: number = 60;
 
   @IsInt()
-  AUTH_RATE_LIMIT_LIMIT = 10;
+  AUTH_RATE_LIMIT_LIMIT: number = 10;
 
   @IsInt()
-  PUBLIC_RATE_LIMIT_TTL = 60;
+  PUBLIC_RATE_LIMIT_TTL: number = 60;
 
   @IsInt()
-  PUBLIC_RATE_LIMIT_LIMIT = 30;
+  PUBLIC_RATE_LIMIT_LIMIT: number = 30;
 
   @IsInt()
-  WEBHOOK_RATE_LIMIT_TTL = 60;
+  WEBHOOK_RATE_LIMIT_TTL: number = 60;
 
   @IsInt()
-  WEBHOOK_RATE_LIMIT_LIMIT = 60;
+  WEBHOOK_RATE_LIMIT_LIMIT: number = 60;
 
   @IsString()
-  BODY_LIMIT = '1mb';
+  BODY_LIMIT: string = '1mb';
 
   @IsInt()
-  HOLD_TTL_SECONDS = 600;
+  HOLD_TTL_SECONDS: number = 600;
 
   @IsInt()
-  MIN_BOOKING_NOTICE_MINUTES = 30;
+  MIN_BOOKING_NOTICE_MINUTES: number = 30;
 
   @IsInt()
-  MAX_ADVANCE_BOOKING_DAYS = 90;
+  MAX_ADVANCE_BOOKING_DAYS: number = 90;
 
   @IsInt()
-  DEFAULT_SLOT_INTERVAL_MINUTES = 15;
+  DEFAULT_SLOT_INTERVAL_MINUTES: number = 15;
 
   @IsInt()
-  CANCELLATION_DEADLINE_HOURS = 24;
+  CANCELLATION_DEADLINE_HOURS: number = 24;
 
   @IsString()
-  REMINDER_OFFSETS_MINUTES = '1440,60';
+  REMINDER_OFFSETS_MINUTES: string = '1440,60';
 
   @IsString()
   PAYMENTS_WEBHOOK_SECRET: string;
 
   @IsString()
-  LOG_LEVEL = 'info';
+  LOG_LEVEL: string = 'info';
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

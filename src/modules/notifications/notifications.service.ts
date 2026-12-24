@@ -222,7 +222,7 @@ export class NotificationsService {
           channel === NotificationChannel.EMAIL ? booking.customer.email : booking.customer.phone,
       },
       {
-        jobId: `notification:${notification.id}`,
+        jobId: `notification-${notification.id}`,
         attempts: 5,
         backoff: { type: 'exponential', delay: 2000 },
         removeOnComplete: true,
@@ -231,7 +231,8 @@ export class NotificationsService {
     );
   }
 
+  /** BullMQ rejects custom job IDs that contain a colon. */
   private reminderJobId(bookingId: string, offsetMinutes: number): string {
-    return `reminder:${bookingId}:${offsetMinutes}`;
+    return `reminder-${bookingId}-${offsetMinutes}`;
   }
 }
