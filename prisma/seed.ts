@@ -136,7 +136,7 @@ async function seedOrganization(input: {
       bufferAfterMinutes: 5,
       price: 25,
       currency: input.currency,
-      color: '#22C55E',
+      color: '#A4D4C5',
       branchAssignments: { create: [{ branchId: mainBranch.id }, { branchId: secondBranch.id }] },
     },
   });
@@ -151,7 +151,7 @@ async function seedOrganization(input: {
       bufferAfterMinutes: 10,
       price: 65,
       currency: input.currency,
-      color: '#4F46E5',
+      color: '#B8A4ED',
       branchAssignments: { create: [{ branchId: mainBranch.id }] },
     },
   });
@@ -166,7 +166,7 @@ async function seedOrganization(input: {
       bufferAfterMinutes: 15,
       price: 120,
       currency: input.currency,
-      color: '#F59E0B',
+      color: '#FF4D8B',
       branchAssignments: { create: [{ branchId: mainBranch.id }, { branchId: secondBranch.id }] },
     },
   });

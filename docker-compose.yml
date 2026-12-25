@@ -76,6 +76,16 @@ services:
         condition: service_healthy
     command: node dist/workers/main.js
 
+  web:
+    image: bookify-web:local
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - '8080:8080'
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   bookify_postgres_data:
   bookify_redis_data:
