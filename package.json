@@ -23,7 +23,7 @@
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "seed": "ts-node -r tsconfig-paths/register prisma/seed.ts",
+    "seed": "prisma db seed",
     "lint:fix": "eslint \"{src,prisma,test}/**/*.ts\" --fix",
     "test": "jest",
     "test:cov": "jest --coverage",

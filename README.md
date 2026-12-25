@@ -18,6 +18,7 @@ This is a portfolio-grade backend demonstrating real scheduling algorithms, time
 - [Environment variables](#environment-variables)
 - [Local setup](#local-setup)
 - [Docker setup](#docker-setup)
+- [Front end](#front-end)
 - [Tests](#tests)
 - [CI pipeline](#ci-pipeline)
 - [Kubernetes](#kubernetes)
@@ -111,6 +112,7 @@ src/
   workers/                 BullMQ processors + worker process entry point
   app.module.ts
   main.ts
+frontend/                  Web app (React), see Front end
 prisma/
   schema.prisma
   migrations/              Including a hand-written EXCLUDE constraint migration
@@ -187,7 +189,31 @@ docker compose ps
 docker compose logs -f api
 ```
 
-The `api` service runs `prisma migrate deploy` automatically on container start before launching the server.
+The `api` service runs `prisma migrate deploy` automatically on container start before launching the server. The web app is on http://localhost:8080 and passes `/api` calls to the `api` service.
+
+## Front end
+
+[`frontend/`](frontend) is the web app for the clinic's staff and its customers. Try the live demo at https://bookify-delta-ruddy.vercel.app: it has made-up data, needs no sign-in and runs without the API.
+
+| Page | What it does |
+| --- | --- |
+| Calendar | One specialist's week: bookings, held times and free gaps. Click a gap to book it |
+| Bookings | Confirm, check in, move or cancel a booking, and see its history |
+| Customers | Find or add a customer and see their visits |
+| Team | Weekly hours and time off |
+| Reports | Revenue, popular services, busy hours, CSV export |
+| `/book/<slug>` | Public page where a customer holds a time and books it |
+
+React 19, TypeScript 7, Vite 8, Tailwind CSS 4, TanStack Router and Query, Base UI, Zod.
+
+```bash
+cd frontend
+npm install
+npm run dev         # http://localhost:5173, uses the API on port 3000
+npm run dev:demo    # no API needed, src/demo answers in the browser
+npm test            # unit tests
+npm run test:e2e    # Playwright tests against the demo build, needs Chrome
+```
 
 ## Tests
 
@@ -207,6 +233,7 @@ Every pull request and every push to `main` runs [`ci.yml`](.github/workflows/ci
 | Job | What it checks |
 | --- | --- |
 | Lint, unit tests, build | ESLint, Prettier, type check, unit tests, `nest build` |
+| Frontend checks | Biome, type check, unit tests, Playwright tests on desktop and phone sizes, dependency audit |
 | Integration tests | Migrations and API tests against PostgreSQL and Redis containers |
 | Dependency audit | Fails on high or critical vulnerabilities in production packages |
 | Deploy to a k3d cluster | Tests the alert rules, installs the Helm chart, calls the API through the HTTPS ingress, then installs monitoring, checks that metrics, alerts and logs arrive, and runs the recovery drill |

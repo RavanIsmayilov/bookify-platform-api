@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@fontsource-variable/gabarito";
+@import "@fontsource-variable/onest";
+
+@theme static {
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+  --font-display: "Gabarito Variable", "Onest Variable", sans-serif;
+
+  --color-canvas: #fffaf0;
+  --color-sand: #f3ecd9;
+  --color-sand-deep: #e6dcc2;
+  --color-ink: #0a0a0a;
+  --color-body: #3a3a3a;
+  --color-muted: #625e54;
+  --color-pine: #1a3a3a;
+  --color-pink: #ff4d8b;
+  --color-pink-deep: #c40b4f;
+  --color-mint: #a4d4c5;
+  --color-lavender: #b8a4ed;
+  --color-ochre: #e8b94a;
+
+  --radius-block: 14px;
+  --animate-pop: pop 160ms ease-out;
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 450;
+  }
+
+  button:not(:disabled),
+  [role="option"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-pine);
+    outline-offset: 2px;
+  }
+}
+
+@utility hatched {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 7px,
+    rgb(255 255 255 / 0.42) 7px 12px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

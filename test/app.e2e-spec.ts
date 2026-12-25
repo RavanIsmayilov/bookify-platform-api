@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { DateTime } from 'luxon';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
@@ -154,6 +155,35 @@ describe('Bookify API (e2e)', () => {
           201, 409, 409, 409, 409,
         ]);
       }
+    });
+
+    it('offers free slots inside working hours and drops a slot once it is held', async () => {
+      const { branchId, serviceId, staffId } = booking;
+      const day = DateTime.now().setZone('Asia/Baku').plus({ days: 25 });
+      const date = day.toISODate() as string;
+      await post('schedules/weekly', {
+        staffId,
+        branchId,
+        dayOfWeek: day.setLocale('en').toFormat('cccc').toUpperCase(),
+        startLocalTime: '09:00',
+        endLocalTime: '11:00',
+        effectiveFrom: DateTime.now().toISODate(),
+      });
+      const slots = async (serviceBranch: Record<string, string>) => {
+        const response = await http()
+          .get(`/api/v1/public/organizations/${slug}/availability`)
+          .query({ ...serviceBranch, dateFrom: date, dateTo: date })
+          .expect(200);
+        return response.body.data.flatMap((group: { slots: { startAt: string }[] }) =>
+          group.slots.map((slot) => slot.startAt),
+        );
+      };
+
+      const first = day.set({ hour: 9, minute: 0, second: 0, millisecond: 0 }).toUTC().toISO();
+      expect(await slots({ branchId, serviceId })).toContain(first);
+
+      await post('holds', { branchId, serviceId, staffId, startAt: first });
+      expect(await slots({ branchId, serviceId, staffId })).not.toContain(first);
     });
 
     it('returns the same booking when a request is retried with its idempotency key', async () => {

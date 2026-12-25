@@ -250,6 +250,8 @@ export class ReportsService {
           staffId: true,
           branchId: true,
           serviceId: true,
+          startAt: true,
+          blockedUntil: true,
           expiresAt: true,
         },
       }),

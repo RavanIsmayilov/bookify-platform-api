@@ -101,8 +101,8 @@ export class AvailabilityService {
           organizationId,
           staffId: { in: staffIds },
           branchId: query.branchId,
-          effectiveFrom: { lte: query.dateTo },
-          OR: [{ effectiveUntil: null }, { effectiveUntil: { gte: query.dateFrom } }],
+          effectiveFrom: { lte: new Date(query.dateTo) },
+          OR: [{ effectiveUntil: null }, { effectiveUntil: { gte: new Date(query.dateFrom) } }],
         },
       }),
       this.prisma.scheduleException.findMany({
