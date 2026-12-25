@@ -193,7 +193,7 @@ The `api` service runs `prisma migrate deploy` automatically on container start 
 
 ## Front end
 
-[`frontend/`](frontend) is the web app for the clinic's staff and its customers.
+[`frontend/`](frontend) is the web app for the clinic's staff and its customers. Try the live demo at https://bookify-delta-ruddy.vercel.app: it has made-up data, needs no sign-in and runs without the API.
 
 | Page | What it does |
 | --- | --- |
